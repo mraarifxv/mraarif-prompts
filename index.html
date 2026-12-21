@@ -338,6 +338,16 @@ textarea.inp{line-height:1.6;resize:vertical}
 .adminbar h1{font-size:clamp(24px,6vw,30px);margin-right:auto}
 .adminbar h1 span{background:var(--headGrad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .tabs{display:flex;gap:11px;flex-wrap:wrap;margin-bottom:14px;padding:4px 2px 10px}
+/* admin dashboard: stat cards 2-column mobile, 3-column desktop */
+.dashgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px}
+@media(min-width:760px){.dashgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.statcard{background:var(--cardSurface);border:1px solid var(--cardBorder);border-radius:22px;padding:18px 16px;box-shadow:var(--cardShadow);min-width:0}
+.statcard .sl{color:var(--mut);font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;line-height:1.45}
+.statcard .sv{font-family:Poppins,Inter,system-ui,sans-serif;font-size:clamp(26px,7vw,34px);font-weight:900;line-height:1.15;margin-top:6px;overflow-wrap:anywhere}
+.statcard .sv.green{color:var(--mintTxt)}
+.statcard .sv.red{background:var(--headGrad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.statcard .ss{color:var(--mut);font-size:13px;line-height:1.5;margin-top:5px;overflow-wrap:anywhere}
+.statcard .smallbtn{margin-top:12px}
 .admrow{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:13px 15px;display:flex;gap:14px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
 .admrow .thumb{width:clamp(104px,26vw,150px);flex:none}
 .admrow .thumb .cov{border-radius:12px}
@@ -560,7 +570,7 @@ function P(id,t,cat,type,views,desc,prompt,video,doc){return{id:id,slug:OLD_SLUG
 var DEMO={
  settings:{siteName:"MrAarif Prompts",tagline:"Viral AI video prompts by <b>MrAarif</b> — copy, create your video, go viral. New free + premium prompts every week.",
   announcement:"",
-  price:"₹299",whatsapp:"https://wa.me/919999999999",youtube:"https://www.youtube.com/@MrAarif",
+  price:"₹199",whatsapp:"https://wa.me/919999999999",youtube:"https://www.youtube.com/@MrAarif",
   instagram:"https://www.instagram.com/mr_aarif_xv",facebook:"https://www.facebook.com/",
   seoTitle:"MrAarif Prompts — Free & Premium Viral AI Video Prompts",
   upiId:"",qrImage:"",
@@ -951,6 +961,11 @@ var DB;
 try{ DB=JSON.parse(localStorage.getItem(LS))||null; }catch(e){ DB=null; }
 if(!DB||!DB.prompts){ DB=JSON.parse(JSON.stringify(DEMO)); save(); }
 DB.settings=Object.assign({},DEMO.settings,DB.settings||{});
+/* Subscription ab ₹199 LIFETIME hai (monthly nahi). Purane version ka
+   cached default price ₹299 tha — use naye default se badal do. Admin ne
+   Supabase Payment Settings me jo price set ki hai, sbInit use iske baad
+   load karke override kar deta hai, to admin-set price hi final rehti hai. */
+if(DB.settings.price==="₹299")DB.settings.price=DEMO.settings.price;
 /* Purane version me demo admin password settings me reh gaya ho to use
    hamesha ke liye saaf kar do — admin access sirf Supabase Auth se hai,
    page ke code ya saved data me koi password nahi rehta. */
@@ -1123,7 +1138,7 @@ function isUnlocked(p){return isApproved()||isCouponUnlocked(p)}
 function couponTableMissing(e){
  var m=String((e&&e.message)||"")+" "+String((e&&e.sbCode)||"");
  return /coupon/i.test(m)&&/(does not exist|not found|PGRST205|42P01|schema cache|relation)/i.test(m);}
-function priceAmount(){var n=parseInt(String(S().price||"").replace(/[^0-9]/g,""),10);return isNaN(n)?299:n}
+function priceAmount(){var n=parseInt(String(S().price||"").replace(/[^0-9]/g,""),10);return isNaN(n)?199:n}
 function sbSaveSetting(key,value){
  return sbReq("/rest/v1/settings?on_conflict=key",{method:"POST",
   headers:Object.assign(sbHeaders(true,true),{Prefer:"resolution=merge-duplicates,return=representation"}),
@@ -1666,7 +1681,7 @@ function browseHTML(){
     Sort button nahi dikhate. */
  (isRecent?"":'<button class="pillbtn" id="sortBtn">Sort: '+(state.sort==="new"?"Newest":"A–Z")+"</button>")+"</div>"+
  '<div class="chips" role="group" aria-label="Category filter">'+catChipsHTML()+"</div>"+
- (isAdmin()?"":'<div class="prembanner"><div><h3>🔒 Unlock Premium Master Prompts</h3><p>Just '+esc(S().price)+"/month for all premium prompts + new viral prompts every week.</p></div>"+
+ (isAdmin()?"":'<div class="prembanner"><div><h3>🔒 Unlock Premium Master Prompts</h3><p>Just '+esc(S().price)+' one-time for <b>Lifetime</b> — all premium prompts + new viral prompts every week. Pay once, premium forever.</p></div>'+
  '<a class="whitebtn" href="#/join">Join Now</a></div>')+
  "</div>"+body;
 }
@@ -1740,8 +1755,8 @@ function detailHTML(p){
    "<p>"+(isApproved()?"This premium skill file will be published in the Supabase library soon — it will unlock right here as soon as it is published."
      :subStatus()==="pending"?"⏳ Your payment approval is pending. As soon as the admin approves your UTR, this premium skill file will unlock for you."
      :subStatus()==="rejected"?"❌ Your last payment request was rejected. Please check your UTR and submit again from the subscription page."
-     :sbToken()?"You are logged in, but premium is not unlocked yet. Subscribe for just "+esc(S().price)+"/month, pay by UPI and submit your UTR — after admin approval, all premium skill files unlock."
-     :"Log in or create an account, then subscribe for just "+esc(S().price)+"/month to unlock the complete master skill file.")+"</p>"+
+     :sbToken()?"You are logged in, but premium is not unlocked yet. Get Lifetime premium for just "+esc(S().price)+" (one-time payment), pay by UPI and submit your UTR — after admin approval, all premium skill files unlock forever."
+     :"Log in or create an account, then get Lifetime premium for just "+esc(S().price)+" (one-time payment) to unlock the complete master skill file forever.")+"</p>"+
    '<a class="pillbtn" href="#/join" style="display:inline-block">'+(subStatus()==="pending"?"⏳ Approval Pending — View Status":sbToken()?"🔒 Subscribe to Unlock":"Member Login / Join")+"</a>"+'</div></div></div></div>'+couponSectionHTML(p);
  }
  /* Andar thumbnail/cover kabhi nahi: side card sirf tab banta hai jab
@@ -1764,7 +1779,7 @@ function joinHTML(){
  var statusBox="";
  if(loggedIn){
   if(isAdmin())statusBox='<div class="statusbanner approved">👑 You are logged in as Admin ('+esc(sbEmail())+') — all premium prompts are unlocked.</div>';
-  else if(st==="approved")statusBox='<div class="statusbanner approved">✅ Approved — premium unlocked for '+esc(sbEmail())+'. Enjoy all premium skill files!</div>';
+  else if(st==="approved")statusBox='<div class="statusbanner approved">✅ Approved — Lifetime premium unlocked forever for '+esc(sbEmail())+'. Enjoy all premium skill files!</div>';
   else if(st==="pending")statusBox='<div class="statusbanner pending">⏳ Approval pending for '+esc(sbEmail())+'. Your UTR '+(mySub?esc(mySub.utr||""):"")+' is being checked by the admin. Premium will unlock as soon as it is approved.</div>';
   else if(st==="rejected")statusBox='<div class="statusbanner rejected">❌ Your last payment request was rejected. Please pay again / check your UTR and submit once more below.</div>';
   else statusBox='<div class="statusbanner">👤 Logged in as '+esc(sbEmail())+' — not subscribed yet. Complete the payment below to unlock premium.</div>';
@@ -1778,33 +1793,33 @@ function joinHTML(){
   '<button class="pillbtn" id="mLogin" style="width:100%;margin-top:22px;padding:15px">Log In</button>'+
   '<button class="pillbtn ghost" id="mRegister" style="width:100%;margin-top:12px;padding:15px">Create New Account</button></div>';
  }else if(isApproved()){
-  main='<div class="pricecard"><span class="popbadge">✅ Premium Unlocked</span><h2 class="pop" style="font-size:20px">Premium Membership Active</h2>'+
-  '<p class="hint" style="margin:16px 0">All premium master prompts are unlocked for your account.</p>'+
+  main='<div class="pricecard"><span class="popbadge">♾️ Lifetime Premium Unlocked</span><h2 class="pop" style="font-size:20px">Premium Lifetime Active</h2>'+
+  '<p class="hint" style="margin:16px 0">All premium master prompts are unlocked for your account — for lifetime. No monthly payment, ever.</p>'+
   (isAdmin()?'<a class="pillbtn" href="#/admin" style="display:inline-block;width:100%;padding:16px;margin-bottom:12px">👑 Open Admin Panel</a>':"")+
   '<a class="pillbtn" href="#/prompts?type=premium" style="display:inline-block;width:100%;padding:16px">🔓 Browse Premium Prompts</a>'+
   '<button class="pillbtn ghost" id="userLogout" style="width:100%;margin-top:12px;padding:14px">Log Out</button></div>';
  }else if(st==="pending"){
   main='<div class="pricecard"><span class="popbadge">⏳ Approval Pending</span><h2 class="pop" style="font-size:20px">Payment Submitted</h2>'+
   '<ul class="feats"><li><span class="tick">✓</span> UTR: <b>'+esc(mySub?mySub.utr||"—":"—")+'</b></li>'+
-  '<li><span class="tick">✓</span> Amount: <b>₹'+esc(mySub?mySub.amount||priceAmount():priceAmount())+'</b></li>'+
+  '<li><span class="tick">✓</span> Amount: <b>₹'+esc(mySub?mySub.amount||priceAmount():priceAmount())+'</b> (Lifetime, one-time)</li>'+
   '<li><span class="tick">✓</span> Status: <b>Pending approval</b></li></ul>'+
-  '<p class="hint">The admin will verify your UPI payment and approve it. After approval, all premium prompts unlock automatically for your account. You do not need to submit again.</p>'+
+  '<p class="hint">The admin will verify your UPI payment and approve it. After approval, all premium prompts unlock automatically for your account — for lifetime. You do not need to submit or pay again.</p>'+
   '<button class="pillbtn ghost" id="userLogout" style="width:100%;margin-top:16px;padding:14px">Log Out</button></div>';
  }else{
   var qr=S().qrImage?'<div class="qrbox"><img src="'+esc(S().qrImage)+'" alt="UPI payment QR code"><p>Scan with any UPI app — GPay, PhonePe, Paytm</p></div>'
    :'<div class="qrbox"><p style="font-size:15px">📷 Payment QR code will be added by the admin soon.<br>Please pay using the UPI ID below.</p></div>';
   var upi=S().upiId?'<div class="upirow"><span class="upiid" id="upiText">'+esc(S().upiId)+'</span><button class="smallbtn" id="copyUpi">📋 Copy UPI ID</button></div>'
    :'<p class="hint" style="text-align:center">UPI ID will be added by the admin soon.</p>';
-  main='<div class="pricecard"><span class="popbadge">⭐ Most Popular</span><h2 class="pop" style="font-size:20px">Premium Membership</h2>'+
-  '<div class="price">'+esc(S().price)+"<small>/month</small></div><p style=\"color:var(--mut)\">Cancel anytime</p>"+
-  '<ul class="feats"><li><span class="tick">✓</span> Unlock all premium master prompts</li>'+
+  main='<div class="pricecard"><span class="popbadge">♾️ Lifetime Access</span><h2 class="pop" style="font-size:20px">Premium Lifetime</h2>'+
+  '<div class="price">'+esc(S().price)+"<small> Lifetime</small></div><p style=\"color:var(--mut)\">One-time payment — no monthly charge, premium forever</p>"+
+  '<ul class="feats"><li><span class="tick">✓</span> <b>Lifetime access</b> — pay once, premium forever</li><li><span class="tick">✓</span> Unlock all premium master prompts</li>'+
   '<li><span class="tick">✓</span> New viral prompts every week, before everyone else</li>'+
   '<li><span class="tick">✓</span> USA Army, Drama, Horror, 3D — all categories</li>'+
   '<li><span class="tick">✓</span> Every prompt with reference images</li></ul>'+
   qr+upi+
-  '<ol class="steps"><li><span class="n">1</span><span>Scan the QR code or pay <b>'+esc(S().price)+'</b> to the UPI ID above.</span></li>'+
+  '<ol class="steps"><li><span class="n">1</span><span>Scan the QR code or pay <b>'+esc(S().price)+' (one-time, Lifetime)</b> to the UPI ID above.</span></li>'+
   '<li><span class="n">2</span><span>Copy the <b>UTR / transaction ID</b> from your payment app.</span></li>'+
-  '<li><span class="n">3</span><span>Paste the UTR below and submit. After admin approval, premium unlocks for your account.</span></li></ol>'+
+  '<li><span class="n">3</span><span>Paste the UTR below and submit. After admin approval, premium unlocks for your account — for lifetime.</span></li></ol>'+
   '<label class="fl" for="utrInput" style="text-align:left">UTR / Transaction ID</label>'+
   '<input class="inp" id="utrInput" type="text" placeholder="e.g. 412345678901" autocomplete="off" inputmode="numeric">'+
   '<div class="err" id="utrErr"></div><div class="ok" id="utrOk"></div>'+
@@ -1812,7 +1827,7 @@ function joinHTML(){
   '<p class="hint" style="margin-top:14px">Need help? <a href="'+esc(S().whatsapp)+'" target="_blank" rel="noopener" style="text-decoration:underline">Message on WhatsApp</a></p>'+
   '<button class="pillbtn ghost" id="userLogout" style="width:100%;margin-top:12px;padding:14px">Log Out</button></div>';
  }
- return '<div class="wrap"><div class="pagehead"><h1>Join <span>Community</span></h1><p>Premium master prompts and new viral ideas every week — in one membership</p></div>'+
+ return '<div class="wrap"><div class="pagehead"><h1>Join <span>Community</span></h1><p>Premium master prompts and new viral ideas every week — one lifetime membership, pay once and premium is yours forever</p></div>'+
  statusBox+main+'</div>';
 }
 /* ================= ME / MY ACCOUNT =================
@@ -1845,11 +1860,11 @@ function meHTML(){
   :'<span class="tag free">Free Account</span>';
  var subLabel=adm?"Admin access — no subscription needed"
   :loading?"⏳ Checking your subscription..."
-  :st==="approved"?'<span class="tag approved">✅ Approved</span>'
+  :st==="approved"?'<span class="tag approved">✅ Approved — Lifetime</span>'
   :st==="pending"?'<span class="tag pending">⏳ Pending Approval</span>'
   :st==="rejected"?'<span class="tag rejected">❌ Rejected</span>'
   :"Not subscribed yet";
- var premLabel=approved?"🔓 Unlocked — all premium prompts are open for you"
+ var premLabel=approved?adm?"🔓 Unlocked — all premium prompts are open for you":"🔓 Unlocked for Lifetime — all premium prompts are open for you forever"
   :Object.keys(myUnlocked).length?"🔒 Premium locked — 🎟️ "+Object.keys(myUnlocked).length+" prompt"+(Object.keys(myUnlocked).length===1?"":"s")+" unlocked with coupon"
   :loading?"⏳ Checking..."
   :st==="pending"?"🔒 Locked — will unlock as soon as the admin approves your payment"
@@ -1870,12 +1885,12 @@ function meHTML(){
  if(couponCount&&!adm)
   rows+='<div class="merow"><span class="k">Coupon Unlocks</span><span class="v">🎟️ '+couponCount+' premium prompt'+(couponCount===1?"":"s")+' unlocked with coupon</span></div>';
  if(!approved&&!loading)
-  rows+='<div class="merow"><span class="k">Premium Price</span><span class="v">'+esc(S().price)+' / month</span></div>';
+  rows+='<div class="merow"><span class="k">Premium Price</span><span class="v">'+esc(S().price)+' Lifetime (one-time)</span></div>';
  var actions="";
  if(adm)actions+='<a class="pillbtn" href="#/admin">👑 Open Admin Panel</a>';
  if(approved)actions+='<a class="pillbtn green" href="#/prompts?type=premium">🔓 Browse Premium Prompts</a>';
  else if(st==="pending")actions+='<a class="pillbtn" href="#/join">⏳ View Subscription Status</a>';
- else if(!loading)actions+='<a class="pillbtn" href="#/join">⭐ Join / Upgrade to Premium — '+esc(S().price)+'/month</a>';
+ else if(!loading)actions+='<a class="pillbtn" href="#/join">⭐ Get Premium Lifetime — '+esc(S().price)+' one-time</a>';
  actions+='<button class="pillbtn danger" id="userLogout">Log Out</button>';
  return head+'<div class="mewrap"><div class="profilecard">'+
   '<div class="profilehead"><div class="avatarbig">'+ini+dot+'</div>'+
@@ -1888,16 +1903,46 @@ function meHTML(){
 <script>
 "use strict";
 /* ================= ADMIN ================= */
-var adminTab="prompts", editingId=null;
+var adminTab="dashboard", editingId=null; /* admin login par Dashboard default khulta hai */
 /* isAdmin()/isMember() upar auth section me hain — ek hi definition,
    taaki har jagah admin ki pehchan bilkul ek jaisi ho. */
 function adminHTML(){
  var head='<div class="wrap"><div class="adminbar"><h1>Admin <span>Panel</span></h1>'+
   '<a class="smallbtn" href="#/">👀 View Website</a><button class="smallbtn danger" id="aLogout">Logout</button></div>'+
   '<div class="panel" style="margin-bottom:18px;border-color:rgba(34,197,94,.65)"><h2>🟢 Supabase <span>Live Mode</span></h2><p class="hint">Login: <b>'+esc(sbEmail())+'</b> — prompt add/edit/delete goes straight to Supabase and is instantly visible to all visitors and app users. Premium prompt text stays safe in premium_bodies. Social links and payment settings also save to Supabase; other settings are saved on this device.</p><button class="smallbtn danger" id="sbLogoutBtn" style="margin-top:12px">Supabase Logout</button></div>'+
-  '<div class="tabs">'+[["prompts","📋 Prompts ("+DB.prompts.length+")"],["approvals","📥 Subscription Approvals"],["coupons","🎟️ Coupons"],["categories","📁 Categories"],["settings","⚙️ Settings & SEO"]].map(function(t){
+  '<div class="tabs">'+[["dashboard","📊 Dashboard"],["prompts","📋 Prompts ("+DB.prompts.length+")"],["approvals","📥 Subscription Approvals"],["coupons","🎟️ Coupons"],["categories","📁 Categories"],["settings","⚙️ Settings & SEO"]].map(function(t){
    return '<button class="chip '+(adminTab===t[0]?"on":"")+'" data-tab="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
- if(adminTab==="prompts"){
+ if(adminTab==="dashboard"){
+  /* Dashboard: prompts ke counts turant DB se, subscription/coupon ke
+     numbers Supabase se bind() me load hokar in cards me bharte hain.
+     Buyers = approved subscription wale users (Lifetime premium). */
+  var freeN=DB.prompts.filter(function(x){return x.type==="free"}).length;
+  var premN=DB.prompts.length-freeN;
+  head+='<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px">'+
+   '<p class="hint" style="margin:0;flex:1;min-width:min(260px,100%)">Subscription: <b>'+esc(S().price)+' Lifetime</b> (one-time payment — pay once, premium forever). Neeche saare numbers live Supabase data se aate hain.</p>'+
+   '<button class="smallbtn" id="dashRefresh">↻ Refresh</button></div>'+
+   '<div class="dashgrid">'+
+   '<div class="statcard"><div class="sl">📋 Total Prompts</div><div class="sv">'+DB.prompts.length+'</div>'+
+    '<div class="ss">🟢 '+freeN+' Free &nbsp;•&nbsp; 🔒 '+premN+' Premium</div></div>'+
+   '<div class="statcard"><div class="sl">📥 Subscription Requests</div><div class="sv" id="dashReq">⏳</div>'+
+    '<div class="ss" id="dashReqSub">Loading...</div></div>'+
+   '<div class="statcard"><div class="sl">👑 Approved Buyers</div><div class="sv green" id="dashBuyers">⏳</div>'+
+    '<div class="ss">Lifetime premium kharidne wale users</div></div>'+
+   '<div class="statcard"><div class="sl">⏳ Pending Approvals</div><div class="sv" id="dashPending">⏳</div>'+
+    '<div class="ss">UTR check karke approve karna hai</div>'+
+    '<button class="smallbtn" data-tab="approvals">📥 Approvals Kholo</button></div>'+
+   '<div class="statcard"><div class="sl">💰 Total Revenue</div><div class="sv red" id="dashRevenue">⏳</div>'+
+    '<div class="ss">Approved (Lifetime) payments ka total</div></div>'+
+   '<div class="statcard"><div class="sl">🎟️ Coupon Redemptions</div><div class="sv" id="dashCoupons">⏳</div>'+
+    '<div class="ss">Coupon se unlock hue premium prompts</div></div>'+
+   '</div>'+
+   '<div class="panel" style="margin-bottom:18px"><h2>👑 Lifetime <span>Buyers</span></h2>'+
+   '<p class="hint" style="margin-bottom:16px">Jin users ne subscription buy kiya aur approve ho gaya — inka premium lifetime ke liye unlocked hai.</p>'+
+   '<div id="dashBuyersList"><p class="hint">⏳ Loading buyers...</p></div></div>'+
+   '<div class="panel"><h2>🎟️ Coupon <span>Redemptions</span></h2>'+
+   '<p class="hint" style="margin-bottom:16px">Kaun se user ne kaun sa coupon use karke kaun sa premium prompt unlock kiya.</p>'+
+   '<div id="dashCouponList"><p class="hint">⏳ Loading coupon redemptions...</p></div></div>';
+ }else if(adminTab==="prompts"){
   head+='<button class="pillbtn" id="addPrompt" style="margin-bottom:18px">+ Add New Prompt</button>'+
    DB.prompts.map(function(p){
     return '<div class="admrow"><div class="thumb">'+cover(p,false,"noopen")+'</div><div style="flex:1;min-width:180px"><h4>'+esc(p.title)+'</h4>'+
@@ -1907,7 +1952,7 @@ function adminHTML(){
    }).join("");
  }else if(adminTab==="approvals"){
   head+='<div class="panel"><h2>Subscription <span>Approvals</span></h2>'+
-   '<p class="hint" style="margin-bottom:16px">Users who paid by UPI and submitted their UTR. Approve to unlock premium for that user, or reject if the payment is not found.</p>'+
+   '<p class="hint" style="margin-bottom:16px">Users who paid by UPI and submitted their UTR. Approve to unlock Lifetime premium for that user, or reject if the payment is not found.</p>'+
    '<div id="approvalsList"><p class="hint">⏳ Loading subscription requests...</p></div></div>';
  }else if(adminTab==="coupons"){
   var premPrompts=DB.prompts.filter(function(x){return x.type==="premium"&&x.sbId});
@@ -1942,13 +1987,13 @@ function adminHTML(){
   var s=S();
   head+='<div class="panel"><h2>Website <span>Settings</span></h2>'+
    '<div class="two"><div><label class="fl">Site Name</label><input class="inp" id="sName" value="'+esc(s.siteName)+'"></div>'+
-   '<div><label class="fl">Premium Price</label><input class="inp" id="sPrice" value="'+esc(s.price)+'"></div></div>'+
+   '<div><label class="fl">Premium Price (Lifetime, one-time)</label><input class="inp" id="sPrice" value="'+esc(s.price)+'"></div></div>'+
    '<label class="fl">Hero Tagline (HTML works, e.g. &lt;b&gt;name&lt;/b&gt;)</label><textarea class="inp" id="sTag" rows="2">'+esc(s.tagline)+"</textarea>"+
    '<h2 style="margin-top:28px">Payment <span>Settings</span></h2>'+
    '<label class="fl">UPI QR Code Image URL</label><input class="inp" id="sQr" value="'+esc(s.qrImage||"")+'" placeholder="https://... (QR code image link)">'+
    (s.qrImage?'<div class="qrbox" style="margin:14px 0"><img src="'+esc(s.qrImage)+'" alt="Current UPI QR code"><p>Current QR code</p></div>':"")+
    '<label class="fl">UPI ID</label><input class="inp" id="sUpi" value="'+esc(s.upiId||"")+'" placeholder="e.g. yourname@okhdfcbank">'+
-   '<p class="hint">QR image, UPI ID and the premium price above are saved to Supabase (settings key "payment") when you are logged in as admin, and shown on the subscription page.</p>'+
+   '<p class="hint">QR image, UPI ID and the premium Lifetime price above are saved to Supabase (settings key "payment") when you are logged in as admin, and shown on the subscription page. Users pay this amount once and premium stays unlocked for lifetime — there is no monthly charge.</p>'+
    '<h2 style="margin-top:28px">Footer <span>Social Links</span></h2>'+
    '<div class="two"><div><label class="fl">YouTube Link</label><input class="inp" id="sYt" value="'+esc(s.youtube)+'"></div>'+
    '<div><label class="fl">Instagram Link</label><input class="inp" id="sIg" value="'+esc(s.instagram)+'"></div>'+
@@ -2430,6 +2475,56 @@ function bind(){
     toast("⏳ UTR submitted — approval pending");render();})
    .catch(function(e){us.disabled=false;us.textContent="Submit UTR for Approval";
     er.style.display="block";er.textContent="❌ Could not submit UTR. ("+e.message+")";});};
+ /* admin dashboard: subscription + coupon data Supabase se.
+    Buyers sirf approved wale; revenue approved amount ka sum;
+    coupon table na bani ho to woh hissa khaali state dikhata hai,
+    baaki dashboard normal chalta hai. */
+ var dbl=$("dashBuyersList");
+ if(dbl&&isAdmin()){
+  var dr=$("dashRefresh");if(dr)dr.onclick=function(){render(window.scrollY)};
+  function dashDate(v){return v?new Date(v).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):"—"}
+  function setDash(id,v){var el=$(id);if(el)el.textContent=v}
+  Promise.all([
+   sbReq("/rest/v1/subscriptions?select=*&order=created_at.desc",{headers:sbHeaders(true)}),
+   sbReq("/rest/v1/coupon_redemptions?select=*&order=created_at.desc",{headers:sbHeaders(true)}).catch(function(){return null}),
+   sbReq("/rest/v1/coupons?select=id,code",{headers:sbHeaders(true)}).catch(function(){return null})
+  ]).then(function(res){
+   var rows=res[0]||[],reds=res[1],cps=res[2];
+   var buyers=rows.filter(function(r){return String(r.status||"")==="approved"});
+   var pending=rows.filter(function(r){return String(r.status||"pending")==="pending"});
+   var rejected=rows.filter(function(r){return String(r.status||"")==="rejected"});
+   var revenue=buyers.reduce(function(sum,r){var n=Number(r.amount);return sum+(isNaN(n)?0:n)},0);
+   setDash("dashReq",rows.length);
+   setDash("dashReqSub",buyers.length+" approved • "+pending.length+" pending"+(rejected.length?" • "+rejected.length+" rejected":""));
+   setDash("dashBuyers",buyers.length);
+   setDash("dashPending",pending.length);
+   setDash("dashRevenue","₹"+revenue.toLocaleString("en-IN"));
+   dbl.innerHTML=buyers.length?buyers.map(function(r){
+    return '<div class="admrow"><div style="flex:1;min-width:200px"><h4>'+esc(r.email||"—")+'</h4>'+
+     '<p class="m">UTR: <b>'+esc(r.utr||"—")+'</b> • ₹'+esc(r.amount==null?"—":Number(r.amount).toLocaleString("en-IN"))+
+     ' • 🗓 '+esc(dashDate(r.created_at))+' &nbsp;<span class="tag approved">♾️ Lifetime</span></p></div></div>';}).join("")
+    :'<p class="hint">Abhi koi buyer nahi hai. Jab koi user '+esc(S().price)+' Lifetime subscription buy karke approve hoga, woh yahan dikhega.</p>';
+   var dcl=$("dashCouponList");
+   if(!Array.isArray(reds)){
+    setDash("dashCoupons","—");
+    if(dcl)dcl.innerHTML='<p class="hint">🎟️ Coupon system abhi active nahi hai — Supabase me <b>coupon_redemptions</b> table bante hi redemptions yahan dikhne lagenge.</p>';
+   }else{
+    setDash("dashCoupons",reds.length);
+    var codeById={};(cps||[]).forEach(function(c){codeById[c.id]=c.code});
+    if(dcl)dcl.innerHTML=reds.length?reds.map(function(r){
+     var title="Prompt removed / not in list";
+     DB.prompts.forEach(function(x){if(x.sbId&&String(x.sbId)===String(r.prompt_id))title=x.title});
+     var who=r.email||(r.user_id?("User "+String(r.user_id).slice(0,8)+"…"):"—");
+     return '<div class="admrow"><div style="flex:1;min-width:200px"><h4 class="couponcode">🎟️ '+esc(codeById[r.coupon_id]||"Coupon")+'</h4>'+
+      '<p class="m">👤 '+esc(who)+' • 🔓 '+esc(title)+' • 🗓 '+esc(dashDate(r.created_at))+'</p></div></div>';}).join("")
+     :'<p class="hint">Abhi kisi user ne coupon redeem nahi kiya hai.</p>';
+   }
+  }).catch(function(e){
+   ["dashReq","dashBuyers","dashPending","dashRevenue","dashCoupons"].forEach(function(id){setDash(id,"—")});
+   setDash("dashReqSub","Data load nahi hua");
+   dbl.innerHTML='<p class="hint">❌ Dashboard data load nahi hua. ('+esc(e.message)+') Refresh karke dobara try karo.</p>';
+   var dcl2=$("dashCouponList");if(dcl2)dcl2.innerHTML='<p class="hint">❌ Coupon redemptions load nahi hue.</p>';});
+ }
  /* admin approvals */
  var al=$("approvalsList");if(al&&isAdmin()){
   sbReq("/rest/v1/subscriptions?select=*&order=created_at.desc",{headers:sbHeaders(true)})
