@@ -38,7 +38,6 @@ input,select,textarea{font-family:inherit;color:var(--txt);min-width:0}
 img,svg,video,iframe{max-width:100%}
 :focus-visible{outline:3px solid #ef4444;outline-offset:2px}
 .wrap{width:100%;max-width:1280px;margin:0 auto;padding-left:clamp(14px,4vw,36px);padding-right:clamp(14px,4vw,36px);position:relative;z-index:2}
-.announce{background:#fff;color:#000;border-bottom:3px solid #dc2626;text-align:center;font-weight:700;font-size:clamp(12px,2.6vw,13.5px);padding:9px 14px;letter-spacing:.02em;line-height:1.4}
 /* ---------- header ---------- */
 header{position:sticky;top:10px;z-index:60;padding:0 clamp(10px,2.5vw,20px)}
 .nav{max-width:1240px;margin:0 auto;background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px;padding:8px 10px;box-shadow:var(--shadow);position:relative}
@@ -80,11 +79,6 @@ header{position:sticky;top:10px;z-index:60;padding:0 clamp(10px,2.5vw,20px)}
 .tagline b{color:var(--txt)}
 .subbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--btnGrad);color:#fff;font-weight:800;text-transform:uppercase;letter-spacing:.05em;border-radius:999px;padding:15px clamp(20px,5vw,32px);font-size:14px;box-shadow:0 12px 32px rgba(220,38,38,.42);min-height:50px;max-width:100%}
 .subbtn:hover{filter:brightness(1.14)}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:640px;margin:26px auto 0}
-@media(min-width:620px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:13px 10px;text-align:center}
-.stat b{font-family:Poppins,Inter,system-ui,sans-serif;font-size:clamp(18px,4vw,22px);display:block;line-height:1.15}
-.stat small{color:var(--mut);text-transform:uppercase;letter-spacing:.08em;font-size:10.5px;font-weight:700}
 /* ---------- sections & cards ---------- */
 section.block{padding:clamp(38px,7vw,58px) 0 8px;position:relative}
 .sec-head{text-align:center;margin-bottom:clamp(20px,4vw,30px);position:relative;z-index:2}
@@ -311,7 +305,6 @@ footer .wordmark{font-size:clamp(30px,7vw,38px);position:relative;z-index:2}
 </style>
 </head>
 <body>
-<div class="announce" id="announce"></div>
 <header>
   <nav class="nav" aria-label="Main">
     <div class="navside left">
@@ -409,7 +402,7 @@ var OLD_SLUGS={"zack1": "zack-d-style-3d-animation-skill-file-by-mraarif", "zack
 function P(id,t,cat,type,views,desc,prompt,video,doc){return{id:id,slug:OLD_SLUGS[id]||"",title:t,category:cat,type:type,views:views,desc:desc,prompt:(type==="premium"?"":skillWrap(t,cat,type,desc,prompt)),cover:"",refImages:[],video:video||"",doc:doc||"",updated:"21 Dec 2026"}}
 var DEMO={
  settings:{siteName:"MrAarif Prompts",tagline:"Viral AI video prompts by <b>MrAarif</b> — copy, create your video, go viral. New free + premium prompts every week.",
-  announcement:"🔥 120+ viral Skill File prompts are live — MrAarif's YouTube tutorial skill files are added too. Copy the free ones without logging in!",
+  announcement:"",
   price:"₹299",whatsapp:"https://wa.me/919999999999",youtube:"https://www.youtube.com/@MrAarif",
   instagram:"https://www.instagram.com/mr_aarif_xv",facebook:"https://www.facebook.com/",
   seoTitle:"MrAarif Prompts — Free & Premium Viral AI Video Prompts",
@@ -1062,8 +1055,6 @@ function cardHTML(p){
 function bcardHTML(p){return cardHTML(p)}
 var state={freeShown:8,premShown:8,browseShown:12,q:"",type:"all",cat:"all",sort:"new"};
 function applyChrome(){
- $("announce").textContent=S().announcement||"";
- $("announce").style.display=S().announcement?"block":"none";
  var nm=(S().siteName||"MrAarif Prompts").trim().split(/\s+/);
  $("logoA").textContent=nm.slice(0,-1).join(" ")||nm[0];
  $("logoB").textContent=(nm[nm.length-1]||"").toUpperCase();
@@ -1092,9 +1083,7 @@ function homeHTML(){
  '<div class="profile"><h1 class="wordmark">'+brandHTML()+"</h1>"+
  '<p class="tagline">'+S().tagline+"</p>"+
  '<a class="subbtn" href="'+esc(S().youtube)+'" target="_blank" rel="noopener">▶ Subscribe on YouTube</a>'+
- '<div class="stats"><div class="stat"><b>'+DB.prompts.length+'</b><small>Total Prompts</small></div>'+
- '<div class="stat"><b>'+free.length+'</b><small>Free</small></div><div class="stat"><b>'+prem.length+'</b><small>Premium</small></div>'+
- '<div class="stat"><b>'+DB.categories.length+'</b><small>Categories</small></div></div></div></div>'+
+ '</div></div>'+
  '<section class="block band"><div class="wrap"><div class="sec-head"><h2>Free <span>Prompts</span></h2><p>Copy without logging in and make your video today</p></div>'+
  '<div class="grid" id="freeList">'+free.slice(0,state.freeShown).map(cardHTML).join("")+"</div>"+
  (free.length>state.freeShown?'<div class="loadwrap"><button class="pillbtn" id="moreFree">Load More Free Prompts →</button></div>':"")+
@@ -1268,7 +1257,6 @@ function adminHTML(){
    '<div class="two"><div><label class="fl">Site Name</label><input class="inp" id="sName" value="'+esc(s.siteName)+'"></div>'+
    '<div><label class="fl">Premium Price</label><input class="inp" id="sPrice" value="'+esc(s.price)+'"></div></div>'+
    '<label class="fl">Hero Tagline (HTML works, e.g. &lt;b&gt;name&lt;/b&gt;)</label><textarea class="inp" id="sTag" rows="2">'+esc(s.tagline)+"</textarea>"+
-   '<label class="fl">Announcement Bar Text</label><input class="inp" id="sAnn" value="'+esc(s.announcement)+'">'+
    '<h2 style="margin-top:28px">Payment <span>Settings</span></h2>'+
    '<label class="fl">UPI QR Code Image URL</label><input class="inp" id="sQr" value="'+esc(s.qrImage||"")+'" placeholder="https://... (QR code image link)">'+
    (s.qrImage?'<div class="qrbox" style="margin:14px 0"><img src="'+esc(s.qrImage)+'" alt="Current UPI QR code"><p>Current QR code</p></div>':"")+
@@ -1558,7 +1546,7 @@ function bind(){
  var ss=$("saveSettings");if(ss)ss.onclick=function(){
    var s=S();
    s.siteName=$("sName").value.trim()||s.siteName;s.price=$("sPrice").value.trim()||s.price;
-   s.tagline=$("sTag").value;s.announcement=$("sAnn").value.trim();
+   s.tagline=$("sTag").value;
    s.youtube=$("sYt").value.trim();s.instagram=$("sIg").value.trim();s.facebook=$("sFb").value.trim();s.whatsapp=$("sWa").value.trim();
    if($("sQr"))s.qrImage=$("sQr").value.trim();
    if($("sUpi"))s.upiId=$("sUpi").value.trim();
