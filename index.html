@@ -313,6 +313,20 @@ section.block{padding:clamp(24px,4.5vw,38px) 0 6px;position:relative}
 .couponrow .inp{flex:1 1 200px;text-transform:uppercase;letter-spacing:.08em;font-weight:800;text-align:center}
 .couponrow .pillbtn{flex:1 1 200px;padding:14px 20px}
 .couponcode{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:900;letter-spacing:.08em;font-size:16px;overflow-wrap:anywhere}
+/* Join/Unlock page ke do options: upar bada Subscribe (lifetime, saare
+   prompts), neeche Use Coupon Code (sirf wahi ek prompt). Dono card
+   ek hi column me, mobile par poori width, koi side scroll nahi. */
+.unlockwrap{width:min(540px,100%);margin:38px auto 0}
+.unlockwrap .pricecard{width:100%;margin:0 auto}
+.unlockwrap .formcard{width:100%;margin:0 auto}
+.ordivider{display:flex;align-items:center;gap:14px;margin:22px 4px;color:var(--mut);font-weight:900;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase}
+.ordivider:before,.ordivider:after{content:"";flex:1;height:1px;background:var(--line)}
+.couponcard{border-color:rgba(239,68,68,.55)!important;text-align:center}
+.couponcard .couponrow{justify-content:center}
+.couponcard .couponrow .inp{flex:1 1 100%}
+.couponcard .couponrow .pillbtn{flex:1 1 100%}
+.unlockprompt{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:13px 15px;margin:14px 0 4px;font-weight:800;line-height:1.45;overflow-wrap:anywhere}
+.unlockprompt small{display:block;color:var(--mut);font-weight:700;font-size:12.5px;margin-top:4px}
 /* prompt Add/Edit form ke andar coupon section — sirf Premium select
    hone par dikhta hai, Free select karte hi hide ho jata hai */
 .couponform{margin-top:20px;border:1px solid rgba(239,68,68,.45);border-radius:20px;padding:6px 16px 16px;background:var(--bg2)}
@@ -1614,7 +1628,7 @@ function cardHTML(p){
  (p.desc?'<p class="desc">'+esc(p.desc)+"</p>":"")+
  '<p class="meta"><span>📄 Skill File</span>'+(p.updated?"<span>🗓 "+esc(p.updated)+"</span>":"")+"</p>"+
  '<div class="sp"></div>'+
- '<button class="fullbtn '+(free||unlocked?"green":"red")+'" '+((free||unlocked)?'data-open="'+p.id+'"':'data-join="1"')+'>'+(free?"Get Free Access":(unlocked?"🔓 Open Premium":"🔒 Join to Unlock"))+"</button>"+
+ '<button class="fullbtn '+(free||unlocked?"green":"red")+'" '+((free||unlocked)?'data-open="'+p.id+'"':'data-join="'+p.id+'"')+'>'+(free?"Get Free Access":(unlocked?"🔓 Open Premium":"🔒 Join to Unlock"))+"</button>"+
  "</div></article>";
 }
 function bcardHTML(p){return cardHTML(p)}
@@ -1856,7 +1870,7 @@ function detailHTML(p){
      :subStatus()==="rejected"?"❌ Your last payment request was rejected. Please check your UTR and submit again from the subscription page."
      :sbToken()?"You are logged in, but premium is not unlocked yet. Get premium for just "+priceLabel()+" (one-time payment), pay by UPI and submit your UTR — after admin approval, all premium skill files unlock forever."
      :"Log in or create an account, then get premium for just "+priceLabel()+" (one-time payment) to unlock the complete master skill file forever.")+"</p>"+
-   '<a class="pillbtn" href="#/join" style="display:inline-block">'+(subStatus()==="pending"?"⏳ Approval Pending — View Status":sbToken()?"🔒 Subscribe to Unlock":"Member Login / Join")+"</a>"+'</div></div></div></div>'+couponSectionHTML(p);
+   '<a class="pillbtn" href="#/join?prompt='+encodeURIComponent(p.id)+'" style="display:inline-block">'+(subStatus()==="pending"?"⏳ Approval Pending — View Status":"🔒 Join to Unlock")+"</a>"+'</div></div></div></div>'+couponSectionHTML(p);
  }
  /* Andar thumbnail/cover kabhi nahi: side card sirf tab banta hai jab
     admin ne alag reference image(s) add ki hon (ya doc link ho). */
@@ -1873,19 +1887,36 @@ function detailHTML(p){
  (rel.length?'<section class="block"><div class="sec-head"><h2>Related <span>Prompts</span></h2></div><div class="relgrid">'+rel.map(cardHTML).join("")+"</div></section>":"")+
  "</div>";
 }
-function joinHTML(){
+/* Join / Unlock page: premium prompt par "Join to Unlock" dabane se
+   prompt ka context (?prompt=<id>) yahan tak aata hai. Page par do
+   saaf options hain — upar bada "Subscribe to Lifetime for All
+   Prompts" (payment/UTR flow wahi purana), neeche "Use Coupon Code"
+   (sahi code se sirf wahi ek prompt unlock, baaki premium locked).
+   Login na ho to pehle login form; login ke baad user wapas isi
+   page par rehta hai (hash me prompt context bana rehta hai).
+   Bina prompt context ke coupon input nahi khulta — pehle prompt
+   choose karne ko kaha jata hai, taaki galat prompt unlock na ho. */
+var joinCouponPrompt=null;
+function joinHTML(ctxId,openCoupon){
  var st=subStatus(), loggedIn=!!sbToken();
+ var ctx=null;
+ if(ctxId)DB.prompts.forEach(function(x){if(x.id===ctxId)ctx=x});
+ if(ctx&&ctx.type!=="premium")ctx=null;
+ joinCouponPrompt=(ctx&&!isUnlocked(ctx))?ctx:null;
+ var ctxBox=ctx?'<div class="unlockprompt">🔒 '+esc(ctx.title)+'<small>'+esc(ctx.category)+' • Premium prompt</small></div>':"";
  var statusBox="";
  if(loggedIn){
   if(isAdmin())statusBox='<div class="statusbanner approved">👑 You are logged in as Admin ('+esc(sbEmail())+') — all premium prompts are unlocked.</div>';
   else if(st==="approved")statusBox='<div class="statusbanner approved">✅ Approved — Lifetime premium unlocked forever for '+esc(sbEmail())+'. Enjoy all premium skill files!</div>';
   else if(st==="pending")statusBox='<div class="statusbanner pending">⏳ Approval pending for '+esc(sbEmail())+'. Your UTR '+(mySub?esc(mySub.utr||""):"")+' is being checked by the admin. Premium will unlock as soon as it is approved.</div>';
   else if(st==="rejected")statusBox='<div class="statusbanner rejected">❌ Your last payment request was rejected. Please pay again / check your UTR and submit once more below.</div>';
-  else statusBox='<div class="statusbanner">👤 Logged in as '+esc(sbEmail())+' — not subscribed yet. Complete the payment below to unlock premium.</div>';
+  else statusBox='<div class="statusbanner">👤 Logged in as '+esc(sbEmail())+' — not subscribed yet. Choose an option below to unlock premium.</div>';
  }
  var main="";
  if(!loggedIn){
-  main='<div class="formcard"><h2>Login / <span>Create Account</span></h2><p class="sub">First log in or create your free account. After login, the subscription page with the payment QR will open.</p>'+
+  main='<div class="formcard"><h2>Login / <span>Create Account</span></h2><p class="sub">'+
+  (ctx?"Log in first — after login you will come back to this page, where you can <b>Subscribe to Lifetime for All Prompts</b> or <b>Use Coupon Code</b> to unlock only this prompt."
+      :"First log in or create your free account. After login, the subscription page with the payment QR will open.")+'</p>'+ctxBox+
   '<label class="fl" for="mEmail">Email</label><input class="inp" id="mEmail" type="email" placeholder="your@email.com" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email">'+
   '<label class="fl" for="mPass">Password</label><input class="inp" id="mPass" type="password" placeholder="••••••••" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">'+
   '<div class="err" id="mErr"></div><div class="ok" id="mOk"></div>'+
@@ -1893,41 +1924,69 @@ function joinHTML(){
   '<button class="pillbtn ghost" id="mRegister" style="width:100%;margin-top:12px;padding:15px">Create New Account</button></div>';
  }else if(isApproved()){
   main='<div class="pricecard"><span class="popbadge">♾️ Lifetime Premium Unlocked</span><h2 class="pop" style="font-size:20px">Premium Lifetime Active</h2>'+
-  '<p class="hint" style="margin:16px 0">All premium master prompts are unlocked for your account — for lifetime. No monthly payment, ever.</p>'+
-  (isAdmin()?'<a class="pillbtn" href="#/admin" style="display:inline-block;width:100%;padding:16px;margin-bottom:12px">👑 Open Admin Panel</a>':"")+
+  '<p class="hint" style="margin:16px 0">All premium master prompts are unlocked for your account — for lifetime. No monthly payment, ever.</p>'+ctxBox+
+  (isAdmin()?'<a class="pillbtn" href="#/admin" style="display:inline-block;width:100%;padding:16px;margin:12px 0">👑 Open Admin Panel</a>':"")+
+  (ctx?'<a class="pillbtn green" href="#/prompt/'+encodeURIComponent(ctx.id)+'" style="display:inline-block;width:100%;padding:16px;margin:12px 0">🔓 Open This Prompt</a>':"")+
   '<a class="pillbtn" href="#/prompts?type=premium" style="display:inline-block;width:100%;padding:16px">🔓 Browse Premium Prompts</a>'+
   '<button class="pillbtn ghost" id="userLogout" style="width:100%;margin-top:12px;padding:14px">Log Out</button></div>';
- }else if(st==="pending"){
-  main='<div class="pricecard"><span class="popbadge">⏳ Approval Pending</span><h2 class="pop" style="font-size:20px">Payment Submitted</h2>'+
-  '<ul class="feats"><li><span class="tick">✓</span> UTR: <b>'+esc(mySub?mySub.utr||"—":"—")+'</b></li>'+
-  '<li><span class="tick">✓</span> Amount: <b>'+priceLabel(mySub?mySub.amount||priceAmount():priceAmount())+'</b> (one-time payment)</li>'+
-  '<li><span class="tick">✓</span> Status: <b>Pending approval</b></li></ul>'+
-  '<p class="hint">The admin will verify your UPI payment and approve it. After approval, all premium prompts unlock automatically for your account — for lifetime. You do not need to submit or pay again.</p>'+
-  '<button class="pillbtn ghost" id="userLogout" style="width:100%;margin-top:16px;padding:14px">Log Out</button></div>';
  }else{
-  var qr=S().qrImage?'<div class="qrbox"><img src="'+esc(S().qrImage)+'" alt="UPI payment QR code"><p>Scan with any UPI app — GPay, PhonePe, Paytm</p></div>'
-   :'<div class="qrbox"><p style="font-size:15px">📷 Payment QR code will be added by the admin soon.<br>Please pay using the UPI ID below.</p></div>';
-  var upi=S().upiId?'<div class="upirow"><span class="upiid" id="upiText">'+esc(S().upiId)+'</span><button class="smallbtn" id="copyUpi">📋 Copy UPI ID</button></div>'
-   :'<p class="hint" style="text-align:center">UPI ID will be added by the admin soon.</p>';
-  main='<div class="pricecard"><span class="popbadge">♾️ Lifetime Access</span><h2 class="pop" style="font-size:20px">Premium Lifetime</h2>'+
-  '<div class="price">₹'+priceAmount().toLocaleString("en-IN")+"<small> For Lifetime</small></div><p style=\"color:var(--mut)\">One-time payment — no monthly charge, premium forever</p>"+
-  '<ul class="feats"><li><span class="tick">✓</span> <b>Lifetime access</b> — pay once, premium forever</li><li><span class="tick">✓</span> Unlock all premium master prompts</li>'+
-  '<li><span class="tick">✓</span> New viral prompts every week, before everyone else</li>'+
-  '<li><span class="tick">✓</span> USA Army, Drama, Horror, 3D — all categories</li>'+
-  '<li><span class="tick">✓</span> Every prompt with reference images</li></ul>'+
-  qr+upi+
-  '<ol class="steps"><li><span class="n">1</span><span>Scan the QR code or pay <b>'+priceLabel()+'</b> to the UPI ID above.</span></li>'+
-  '<li><span class="n">2</span><span>Copy the <b>UTR / transaction ID</b> from your payment app.</span></li>'+
-  '<li><span class="n">3</span><span>Paste the UTR below and submit. After admin approval, premium unlocks for your account — for lifetime.</span></li></ol>'+
-  '<label class="fl" for="utrInput" style="text-align:left">UTR / Transaction ID</label>'+
-  '<input class="inp" id="utrInput" type="text" placeholder="e.g. 412345678901" autocomplete="off" inputmode="numeric">'+
-  '<div class="err" id="utrErr"></div><div class="ok" id="utrOk"></div>'+
-  '<button class="pillbtn" id="utrSubmit" style="width:100%;margin-top:18px;padding:16px">Submit UTR for Approval</button>'+
-  '<p class="hint" style="margin-top:14px">Need help? <a href="'+esc(S().whatsapp)+'" target="_blank" rel="noopener" style="text-decoration:underline">Message on WhatsApp</a></p>'+
-  '<button class="pillbtn ghost" id="userLogout" style="width:100%;margin-top:12px;padding:14px">Log Out</button></div>';
+  /* ---- Option 1 (upar, bada): Subscribe to Lifetime for All Prompts ---- */
+  var subCard;
+  if(st==="pending"){
+   subCard='<div class="pricecard"><span class="popbadge">⏳ Approval Pending</span>'+
+   '<h2 class="pop" style="font-size:clamp(19px,5vw,23px);line-height:1.3">Subscribe to Lifetime<br>for All Prompts</h2>'+
+   '<div class="price">₹'+priceAmount().toLocaleString("en-IN")+'<small> For Lifetime</small></div>'+
+   '<ul class="feats"><li><span class="tick">✓</span> UTR: <b>'+esc(mySub?mySub.utr||"—":"—")+'</b></li>'+
+   '<li><span class="tick">✓</span> Amount: <b>'+priceLabel(mySub?mySub.amount||priceAmount():priceAmount())+'</b> (one-time payment)</li>'+
+   '<li><span class="tick">✓</span> Status: <b>Pending approval</b></li></ul>'+
+   '<p class="hint">The admin will verify your UPI payment and approve it. After approval, all premium prompts unlock automatically for your account — for lifetime. You do not need to submit or pay again.</p></div>';
+  }else{
+   var qr=S().qrImage?'<div class="qrbox"><img src="'+esc(S().qrImage)+'" alt="UPI payment QR code"><p>Scan with any UPI app — GPay, PhonePe, Paytm</p></div>'
+    :'<div class="qrbox"><p style="font-size:15px">📷 Payment QR code will be added by the admin soon.<br>Please pay using the UPI ID below.</p></div>';
+   var upi=S().upiId?'<div class="upirow"><span class="upiid" id="upiText">'+esc(S().upiId)+'</span><button class="smallbtn" id="copyUpi">📋 Copy UPI ID</button></div>'
+    :'<p class="hint" style="text-align:center">UPI ID will be added by the admin soon.</p>';
+   subCard='<div class="pricecard"><span class="popbadge">♾️ Lifetime Access</span>'+
+   '<h2 class="pop" style="font-size:clamp(19px,5vw,23px);line-height:1.3">Subscribe to Lifetime<br>for All Prompts</h2>'+
+   '<div class="price">₹'+priceAmount().toLocaleString("en-IN")+'<small> For Lifetime</small></div><p style="color:var(--mut)">One-time payment — no monthly charge, premium forever</p>'+
+   '<ul class="feats"><li><span class="tick">✓</span> <b>Lifetime access</b> — pay once, premium forever</li><li><span class="tick">✓</span> Unlock all premium master prompts</li>'+
+   '<li><span class="tick">✓</span> New viral prompts every week, before everyone else</li>'+
+   '<li><span class="tick">✓</span> USA Army, Drama, Horror, 3D — all categories</li>'+
+   '<li><span class="tick">✓</span> Every prompt with reference images</li></ul>'+
+   qr+upi+
+   '<ol class="steps"><li><span class="n">1</span><span>Scan the QR code or pay <b>'+priceLabel()+'</b> to the UPI ID above.</span></li>'+
+   '<li><span class="n">2</span><span>Copy the <b>UTR / transaction ID</b> from your payment app.</span></li>'+
+   '<li><span class="n">3</span><span>Paste the UTR below and submit. After admin approval, premium unlocks for your account — for lifetime.</span></li></ol>'+
+   '<label class="fl" for="utrInput" style="text-align:left">UTR / Transaction ID</label>'+
+   '<input class="inp" id="utrInput" type="text" placeholder="e.g. 412345678901" autocomplete="off" inputmode="numeric">'+
+   '<div class="err" id="utrErr"></div><div class="ok" id="utrOk"></div>'+
+   '<button class="pillbtn" id="utrSubmit" style="width:100%;margin-top:18px;padding:16px">Submit UTR for Approval</button>'+
+   '<p class="hint" style="margin-top:14px">Need help? <a href="'+esc(S().whatsapp)+'" target="_blank" rel="noopener" style="text-decoration:underline">Message on WhatsApp</a></p></div>';
+  }
+  /* ---- Option 2 (neeche): Use Coupon Code — sirf wahi ek prompt ---- */
+  var couponCard;
+  if(ctx&&isCouponUnlocked(ctx)){
+   couponCard='<div class="formcard couponcard"><h2>🎟️ Use <span>Coupon Code</span></h2>'+ctxBox+
+   '<p class="hint" style="margin-top:12px">✅ This prompt is already unlocked for your account with a coupon.</p>'+
+   '<a class="pillbtn green" href="#/prompt/'+encodeURIComponent(ctx.id)+'" style="display:inline-block;width:100%;padding:15px;margin-top:16px">🔓 Open This Prompt</a></div>';
+  }else if(ctx){
+   couponCard='<div class="formcard couponcard"><h2>🎟️ Use <span>Coupon Code</span></h2>'+ctxBox+
+   '<p class="hint" style="margin-top:12px">Have a coupon code for this prompt? Enter it here — <b>only this prompt</b> will unlock for your account. All other premium prompts stay locked.</p>'+
+   '<button type="button" class="pillbtn green" id="joinCouponToggle" aria-expanded="'+(openCoupon?"true":"false")+'" style="width:100%;padding:15px;margin-top:16px">🎟️ Use Coupon Code</button>'+
+   '<div id="joinCouponArea" style="display:'+(openCoupon?"block":"none")+'">'+
+   '<div class="couponrow"><input class="inp" id="joinCouponInput" type="text" placeholder="ENTER COUPON CODE" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Coupon code">'+
+   '<button type="button" class="pillbtn green" id="joinCouponBtn">🔓 Unlock This Prompt</button></div>'+
+   '<div class="err" id="joinCouponErr"></div><div class="ok" id="joinCouponOk"></div></div></div>';
+  }else{
+   couponCard='<div class="formcard couponcard"><h2>🎟️ Use <span>Coupon Code</span></h2>'+
+   '<p class="hint" style="margin-top:12px">Coupon codes unlock <b>one specific prompt</b>. First choose the premium prompt you want, tap <b>Join to Unlock</b> on it, then enter your coupon code there — so the right prompt unlocks.</p>'+
+   '<a class="pillbtn ghost" href="#/prompts?type=premium" style="display:inline-block;width:100%;padding:15px;margin-top:16px">Choose a Premium Prompt</a></div>';
+  }
+  main='<div class="unlockwrap">'+subCard+'<div class="ordivider">or</div>'+couponCard+
+  '<button class="pillbtn ghost" id="userLogout" style="width:100%;margin-top:22px;padding:14px">Log Out</button></div>';
  }
- return '<div class="wrap"><div class="pagehead"><h1>Join <span>Community</span></h1><p>Premium master prompts and new viral ideas every week — one lifetime membership, pay once and premium is yours forever</p></div>'+
- statusBox+main+'</div>';
+ var head=ctx?'<div class="pagehead"><h1>Unlock <span>Premium Prompt</span></h1><p>Subscribe once for all prompts — or use a coupon code to unlock only this one prompt</p></div>'
+  :'<div class="pagehead"><h1>Join <span>Community</span></h1><p>Premium master prompts and new viral ideas every week — one lifetime membership, pay once and premium is yours forever</p></div>';
+ return '<div class="wrap">'+head+statusBox+main+'</div>';
 }
 /* ================= ME / MY ACCOUNT =================
    Sign up / login ke baad top-right "Me" button se ye profile section
@@ -2398,7 +2457,7 @@ function render(keepY){
     document.title=(route==="admin"?"Admin Panel":route==="me"?"Me — My Account":"Join Community")+" — "+S().siteName;
     restoreSessionThenRender(route);
    }
-   else if(route==="join"){app.innerHTML=joinHTML();document.title="Join Community — "+S().siteName}
+   else if(route==="join"){app.innerHTML=joinHTML(qs.get("prompt"),qs.get("coupon")==="1");document.title="Join Community — "+S().siteName}
    else if(route==="me"){app.innerHTML=meHTML();document.title="Me — My Account — "+S().siteName;
      /* profile par subscription status hamesha fresh dikhe */
      if(sbToken()&&!mySubLoaded&&!meSubFetching){meSubFetching=true;
@@ -2564,7 +2623,7 @@ function downloadSkillFile(btn){
 }
 function bind(){
  document.querySelectorAll("[data-open]").forEach(function(b){b.onclick=function(){location.hash="#/prompt/"+b.getAttribute("data-open")}});
- document.querySelectorAll("[data-join]").forEach(function(b){b.onclick=function(){location.hash="#/join"}});
+ document.querySelectorAll("[data-join]").forEach(function(b){b.onclick=function(){var pid=b.getAttribute("data-join");location.hash="#/join"+(pid&&pid!=="1"?"?prompt="+encodeURIComponent(pid):"")}});
  document.querySelectorAll("[data-dlidx]").forEach(function(b){b.onclick=function(){downloadRefImage(b)}});
  var mh=$("moreHome");if(mh)mh.onclick=function(){state.homeShown+=8;render(window.scrollY)};
  var mhf=$("moreHomeFree");if(mhf)mhf.onclick=function(){state.homeFreeShown+=8;render(window.scrollY)};
@@ -2642,9 +2701,17 @@ function bind(){
       taaki user turant apna coupon code daal sake. */
    var back="";
    try{back=localStorage.getItem("mraarif_coupon_return")||"";localStorage.removeItem("mraarif_coupon_return")}catch(e){}
-   if(back){
-    toast("✅ Logged in — now enter your coupon code to unlock this prompt.");
-    location.hash="#/prompt/"+back;
+   var hashQs=new URLSearchParams(((location.hash||"").split("?")[1])||"");
+   var ctxId=hashQs.get("prompt")||back;
+   if(ctxId&&isApproved()){
+    toast("🔓 Welcome back! Premium is unlocked.");
+    location.hash="#/prompt/"+encodeURIComponent(ctxId);
+    render();return;}
+   if(ctxId){
+    /* login ke baad wapas isi Unlock page par — upar Subscribe,
+       neeche Use Coupon Code, dono options yahin milenge */
+    if(!hashQs.get("prompt"))location.hash="#/join?prompt="+encodeURIComponent(ctxId)+"&coupon=1";
+    toast("✅ Logged in — subscribe for all prompts, or use your coupon code below.");
     render();return;}
    toast(isNew?"✅ Account created — you are logged in. Complete your subscription below."
     :isApproved()?"🔓 Welcome back! Premium is unlocked.":"✅ Logged in — complete your subscription below.");
@@ -2777,11 +2844,41 @@ function bind(){
    al.querySelectorAll("[data-approve]").forEach(function(b){b.onclick=function(){act(b.getAttribute("data-approve"),"approved",b)}});
    al.querySelectorAll("[data-reject]").forEach(function(b){b.onclick=function(){act(b.getAttribute("data-reject"),"rejected",b)}});
   }).catch(function(e){al.innerHTML='<p class="hint">❌ Could not load subscription requests. ('+esc(e.message)+')</p>';});}
+ /* Join/Unlock page coupon: "Use Coupon Code" dabane par input khulta
+    hai; sahi code se sirf wahi prompt unlock hota hai jisse user aaya
+    tha, phir user seedha usi prompt par jata hai aur wo khula dikhta
+    hai. Baaki premium locked rehte hain. */
+ var jct=$("joinCouponToggle");
+ if(jct)jct.onclick=function(){
+  var area=$("joinCouponArea");if(!area)return;
+  var open=area.style.display!=="none";
+  area.style.display=open?"none":"block";
+  jct.setAttribute("aria-expanded",open?"false":"true");
+  if(!open){var ji=$("joinCouponInput");if(ji)ji.focus();}};
+ var jcb=$("joinCouponBtn");
+ if(jcb)jcb.onclick=function(){
+  var inp=$("joinCouponInput"),er=$("joinCouponErr"),ok=$("joinCouponOk");
+  if(er)er.style.display="none";if(ok)ok.style.display="none";
+  var code=inp?inp.value.trim():"";
+  if(!joinCouponPrompt){if(er){er.style.display="block";er.textContent="Please choose the premium prompt first, then enter its coupon code."}return}
+  if(!code){if(er){er.style.display="block";er.textContent="Please enter your coupon code."}return}
+  var target=joinCouponPrompt;
+  jcb.disabled=true;jcb.textContent="⏳ Checking coupon...";
+  redeemCoupon(target,code).then(function(how){
+   toast(how==="already"?"🔓 This prompt is already unlocked for your account":"🎉 Coupon applied — this prompt is unlocked for your account!");
+   location.hash="#/prompt/"+encodeURIComponent(target.id);
+   render();})
+  .catch(function(e){
+   jcb.disabled=false;jcb.textContent="🔓 Unlock This Prompt";
+   if(er){er.style.display="block";er.textContent="❌ "+e.message}
+   else toast("❌ "+e.message);});};
+ var jcinp=$("joinCouponInput");
+ if(jcinp)jcinp.addEventListener("keydown",function(ev){
+  if(ev.key==="Enter"){ev.preventDefault();if(jcb)jcb.onclick();}});
  /* coupon unlock on locked premium detail */
  document.querySelectorAll("[data-coupon-login]").forEach(function(b){b.onclick=function(){
-  try{localStorage.setItem("mraarif_coupon_return",b.getAttribute("data-coupon-login"))}catch(e){}
-  toast("Log in first — then enter your coupon code on this prompt");
-  location.hash="#/join";}});
+  toast("Log in first — then enter your coupon code to unlock this prompt");
+  location.hash="#/join?prompt="+encodeURIComponent(b.getAttribute("data-coupon-login"))+"&coupon=1";}});
  var cbtn=$("couponBtn");
  if(cbtn)cbtn.onclick=function(){
   var inp=$("couponInput"),er=$("couponErr"),ok=$("couponOk");
