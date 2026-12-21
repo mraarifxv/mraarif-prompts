@@ -327,6 +327,21 @@ section.block{padding:clamp(24px,4.5vw,38px) 0 6px;position:relative}
 .couponcard .couponrow .pillbtn{flex:1 1 100%}
 .unlockprompt{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:13px 15px;margin:14px 0 4px;font-weight:800;line-height:1.45;overflow-wrap:anywhere}
 .unlockprompt small{display:block;color:var(--mut);font-weight:700;font-size:12.5px;margin-top:4px}
+/* Join to Unlock par wahi page par chhota popup: upar coupon apply
+   (sirf wahi prompt), neeche Subscribe button (saare prompts).
+   Login na ho to popup ke andar hi login form aata hai. */
+.unlockpop{text-align:center}
+.unlockpop h3{font-size:21px;line-height:1.3;padding:0 40px}
+.unlockpop .unlockprompt{text-align:left;margin:16px 0 0}
+.unlockpop .hint{margin-top:12px}
+.unlockpop .couponrow{margin-top:14px}
+.unlockpop .couponrow .inp{flex:1 1 170px}
+.unlockpop .couponrow .pillbtn{flex:1 1 130px;padding:14px 16px}
+.unlockpop .ordivider{margin:18px 2px}
+.unlockpop .popsub{width:100%;padding:15px 18px;line-height:1.4}
+.unlockpop .poplogin{text-align:left}
+.unlockpop .poplogin .pillbtn{width:100%;padding:14px 18px;margin-top:12px}
+.unlockpop .err{text-align:left}
 /* prompt Add/Edit form ke andar coupon section — sirf Premium select
    hone par dikhta hai, Free select karte hi hide ho jata hai */
 .couponform{margin-top:20px;border:1px solid rgba(239,68,68,.45);border-radius:20px;padding:6px 16px 16px;background:var(--bg2)}
@@ -1870,7 +1885,7 @@ function detailHTML(p){
      :subStatus()==="rejected"?"❌ Your last payment request was rejected. Please check your UTR and submit again from the subscription page."
      :sbToken()?"You are logged in, but premium is not unlocked yet. Get premium for just "+priceLabel()+" (one-time payment), pay by UPI and submit your UTR — after admin approval, all premium skill files unlock forever."
      :"Log in or create an account, then get premium for just "+priceLabel()+" (one-time payment) to unlock the complete master skill file forever.")+"</p>"+
-   '<a class="pillbtn" href="#/join?prompt='+encodeURIComponent(p.id)+'" style="display:inline-block">'+(subStatus()==="pending"?"⏳ Approval Pending — View Status":"🔒 Join to Unlock")+"</a>"+'</div></div></div></div>'+couponSectionHTML(p);
+   '<button type="button" class="pillbtn" data-join="'+p.id+'">'+(subStatus()==="pending"?"⏳ Approval Pending — View Status":"🔒 Join to Unlock")+"</button>"+'</div></div></div></div>'+couponSectionHTML(p);
  }
  /* Andar thumbnail/cover kabhi nahi: side card sirf tab banta hai jab
     admin ne alag reference image(s) add ki hon (ya doc link ho). */
@@ -2176,7 +2191,7 @@ function adminHTML(){
  return head+"</div>";
 }
 function openModal(html){$("modal").innerHTML=html;$("modalbg").classList.add("open")}
-function closeModal(){$("modalbg").classList.remove("open")}
+function closeModal(){$("modalbg").classList.remove("open");var m=$("modal");m.style.maxWidth="";m.removeAttribute("role");m.removeAttribute("aria-modal");m.removeAttribute("aria-label")}
 function catOptionsHTML(selected){
  var has=DB.categories.some(function(c){return c.name===selected});
  return (has?"":'<option value="" selected>Uncategorized — choose a category</option>')+
@@ -2621,9 +2636,128 @@ function downloadSkillFile(btn){
   if(!(e&&e.name==="AbortError"))toast("❌ Download blocked — try again or use Copy Skill File");
  });
 }
+/* Premium prompt par "Join to Unlock" dabane se page change nahi hota —
+   wahi par chhota popup khulta hai: prompt ka naam, coupon code input +
+   Apply (sahi code par popup band aur wahi prompt unlock dikhta hai,
+   galat code par error popup me hi aata hai), aur neeche "Subscribe to
+   Lifetime for All Prompts" button jo subscription page par le jata hai
+   (wahan ke do-option layout waise hi rehta hai). Login na ho to popup
+   ke andar hi login form aata hai; login ke baad wapas usi prompt ka
+   popup khul jata hai taaki flow wahi se continue ho. Popup bahar
+   click, X ya Escape se band hota hai. */
+function openUnlockPopup(pid){
+ var p=null;DB.prompts.forEach(function(x){if(x.id===pid)p=x});
+ if(!p||p.type!=="premium"){location.hash="#/join"+(pid&&pid!=="1"?"?prompt="+encodeURIComponent(pid):"");return}
+ if(isUnlocked(p)){location.hash="#/prompt/"+encodeURIComponent(p.id);return}
+ var loggedIn=!!sbToken(),st=subStatus();
+ var subBtn='<a class="pillbtn popsub" id="popSubscribe" href="#/join?prompt='+encodeURIComponent(p.id)+'">Subscribe to Lifetime for All Prompts — '+priceLabel()+'</a>'+
+  '<p class="hint">One-time payment — all premium prompts unlock forever.</p>';
+ var main;
+ if(!loggedIn){
+  main='<p class="hint">Log in first to apply a coupon code — after login, this same popup will continue right here for this prompt.</p>'+
+  '<div class="poplogin"><label class="fl" for="popEmail">Email</label>'+
+  '<input class="inp" id="popEmail" type="email" placeholder="your@email.com" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email">'+
+  '<label class="fl" for="popPass">Password</label>'+
+  '<input class="inp" id="popPass" type="password" placeholder="••••••••" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">'+
+  '<div class="err" id="popAuthErr"></div>'+
+  '<button type="button" class="pillbtn" id="popLogin">Log In</button>'+
+  '<button type="button" class="pillbtn ghost" id="popRegister">Create New Account</button></div>'+
+  '<div class="ordivider">or</div>'+subBtn;
+ }else{
+  main=(st==="pending"?'<p class="hint">⏳ Your subscription approval is pending — premium will unlock as soon as the admin approves your UTR. You can still apply a coupon code for this prompt below.</p>'
+   :st==="rejected"?'<p class="hint">❌ Your last payment request was rejected — you can apply a coupon code below, or subscribe again.</p>':"")+
+  '<p class="hint">Have a coupon code? Apply it here — <b>only this prompt</b> will unlock for your account. All other premium prompts stay locked.</p>'+
+  '<div class="couponrow"><input class="inp" id="popCouponInput" type="text" placeholder="ENTER COUPON CODE" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Coupon code">'+
+  '<button type="button" class="pillbtn green" id="popCouponBtn">🎟️ Apply Coupon</button></div>'+
+  '<div class="err" id="popCouponErr"></div>'+
+  '<div class="ordivider">or</div>'+subBtn;
+ }
+ openModal('<button class="x" data-close aria-label="Close">✕</button><div class="unlockpop"><h3>Unlock <span>Premium Prompt</span></h3>'+
+  '<div class="unlockprompt">🔒 '+esc(p.title)+'<small>'+esc(p.category)+' • Premium prompt</small></div>'+main+'</div>');
+ var modal=$("modal");
+ modal.style.maxWidth="440px";
+ modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");
+ modal.setAttribute("aria-label","Unlock premium prompt");
+ bindModal();
+ var sub=$("popSubscribe");if(sub)sub.onclick=function(){closeModal()};
+ function onThisDetail(){
+  var hash=location.hash||"";
+  if(hash.indexOf("#/prompt/")!==0)return false;
+  try{return decodeURIComponent(hash.slice(9).split("?")[0])===p.id}catch(e){return false}}
+ /* coupon apply — wahi popup me, page change nahi */
+ var cbtn=$("popCouponBtn"),cinp=$("popCouponInput");
+ function applyPopCoupon(){
+  if(!cbtn||cbtn.disabled)return;
+  var er=$("popCouponErr");if(er)er.style.display="none";
+  var code=cinp?cinp.value.trim():"";
+  if(!code){
+   if(er){er.style.display="block";er.textContent="Please enter your coupon code."}
+   if(cinp)cinp.focus();return}
+  cbtn.disabled=true;cbtn.textContent="⏳ Checking...";
+  redeemCoupon(p,code).then(function(how){
+   closeModal();
+   toast(how==="already"?"🔓 This prompt is already unlocked for your account":"🎉 Coupon applied — this prompt is unlocked for your account!");
+   if(onThisDetail())render(window.scrollY);
+   else location.hash="#/prompt/"+encodeURIComponent(p.id);})
+  .catch(function(e){
+   cbtn.disabled=false;cbtn.textContent="🎟️ Apply Coupon";
+   var er2=$("popCouponErr");
+   if(er2){er2.style.display="block";er2.textContent="❌ "+e.message}
+   else toast("❌ "+e.message);
+   if(cinp){cinp.focus();cinp.select();}});}
+ if(cbtn)cbtn.onclick=applyPopCoupon;
+ if(cinp)cinp.addEventListener("keydown",function(ev){
+  if(ev.key==="Enter"){ev.preventDefault();applyPopCoupon();}});
+ /* popup ke andar login — login ke baad usi prompt ka popup continue */
+ var pl=$("popLogin"),pr=$("popRegister"),popAuthBusy=false;
+ function doPopAuth(mode){
+  if(popAuthBusy)return;
+  var emEl=$("popEmail"),pwEl=$("popPass");
+  if(!emEl||!pwEl)return;
+  var em=normEmail(emEl.value),pw=pwEl.value,er=$("popAuthErr");
+  function fail(m){if(er){er.style.display="block";er.textContent="❌ "+m}else toast("❌ "+m)}
+  if(er)er.style.display="none";
+  if(!em||!pw){fail("Enter both email and password.");return}
+  var admin=isAdminEmail(em);
+  if(mode==="register"&&!admin&&pw.length<6){fail("Password must be at least 6 characters.");return}
+  popAuthBusy=true;
+  if(pl)pl.disabled=true;if(pr)pr.disabled=true;
+  var btn=(mode==="register"&&!admin)?pr:pl;
+  if(btn)btn.textContent="⏳ Please wait...";
+  var req=(admin||mode==="login")?sbLogin(em,pw):sbRegister(em,pw);
+  req.then(function(){
+   sessionRestoreAttempts=0;lastRestoreRefreshToken="";
+   if(isAdmin()){
+    closeModal();mySub=null;mySubLoaded=true;
+    toast("👑 Welcome back!");location.hash="#/admin";render();return null;}
+   return Promise.all([fetchMySub(),fetchMyUnlocks()]).then(function(){
+    var y=window.scrollY;
+    render(y); /* header/cards login state update — modal #app ke bahar hai */
+    if(isUnlocked(p)){
+     closeModal();
+     toast("🔓 Welcome back! This prompt is unlocked.");
+     if(onThisDetail())render(y);
+     else location.hash="#/prompt/"+encodeURIComponent(p.id);
+    }else{
+     toast("✅ Logged in — apply your coupon code, or subscribe below.");
+     openUnlockPopup(p.id);}});})
+  .catch(function(e){
+   popAuthBusy=false;
+   if(pl){pl.disabled=false;pl.textContent="Log In";}
+   if(pr){pr.disabled=false;pr.textContent="Create New Account";}
+   fail(sbErrText(e));});}
+ if(pl)pl.onclick=function(){doPopAuth("login")};
+ if(pr)pr.onclick=function(){doPopAuth("register")};
+ ["popEmail","popPass"].forEach(function(id){
+  var inp=$(id);if(inp)inp.addEventListener("keydown",function(ev){
+   if(ev.key==="Enter"){ev.preventDefault();doPopAuth("login");}});});
+ setTimeout(function(){
+  var f=cinp||$("popEmail");
+  if(f){try{f.focus({preventScroll:true})}catch(e){f.focus()}}},60);
+}
 function bind(){
  document.querySelectorAll("[data-open]").forEach(function(b){b.onclick=function(){location.hash="#/prompt/"+b.getAttribute("data-open")}});
- document.querySelectorAll("[data-join]").forEach(function(b){b.onclick=function(){var pid=b.getAttribute("data-join");location.hash="#/join"+(pid&&pid!=="1"?"?prompt="+encodeURIComponent(pid):"")}});
+ document.querySelectorAll("[data-join]").forEach(function(b){b.onclick=function(){openUnlockPopup(b.getAttribute("data-join"))}});
  document.querySelectorAll("[data-dlidx]").forEach(function(b){b.onclick=function(){downloadRefImage(b)}});
  var mh=$("moreHome");if(mh)mh.onclick=function(){state.homeShown+=8;render(window.scrollY)};
  var mhf=$("moreHomeFree");if(mhf)mhf.onclick=function(){state.homeFreeShown+=8;render(window.scrollY)};
@@ -2877,8 +3011,7 @@ function bind(){
   if(ev.key==="Enter"){ev.preventDefault();if(jcb)jcb.onclick();}});
  /* coupon unlock on locked premium detail */
  document.querySelectorAll("[data-coupon-login]").forEach(function(b){b.onclick=function(){
-  toast("Log in first — then enter your coupon code to unlock this prompt");
-  location.hash="#/join?prompt="+encodeURIComponent(b.getAttribute("data-coupon-login"))+"&coupon=1";}});
+  openUnlockPopup(b.getAttribute("data-coupon-login"));}});
  var cbtn=$("couponBtn");
  if(cbtn)cbtn.onclick=function(){
   var inp=$("couponInput"),er=$("couponErr"),ok=$("couponOk");
@@ -3136,6 +3269,8 @@ function bindModal(){
  document.querySelectorAll("[data-close]").forEach(function(b){b.onclick=closeModal});
 }
 $("modalbg").addEventListener("click",function(e){if(e.target===this)closeModal()});
+document.addEventListener("keydown",function(e){
+ if(e.key==="Escape"&&$("modalbg").classList.contains("open"))closeModal();});
 $("burger").onclick=function(){$("menu").classList.toggle("open")};
 /* floating theme button (right bottom corner): dark mode me sun icon
    (light karne ke liye), light mode me moon icon (dark karne ke liye) */
