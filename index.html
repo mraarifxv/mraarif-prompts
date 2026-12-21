@@ -72,13 +72,16 @@ header{position:sticky;top:10px;z-index:60;padding:0 clamp(10px,2.5vw,20px)}
 .mcard p{font-size:11.5px;font-weight:800;text-transform:uppercase;line-height:1.4;padding:10px 4px 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;height:calc(2.8em + 22px)}
 /* home categories: hero me MrAarif/tagline/Subscribe ki jagah sliding chips strip */
 .homecats{position:relative;z-index:2}
-.homecats .chips{padding:2px 2px 8px}
+.homecats .chips{padding:6px 4px 10px}
 /* categories strip ke andar hi All ke baad Free / Premium chips,
-   phir baaki categories — upar alag bade FREE/PREMIUM options nahi */
+   phir baaki categories — upar alag bade FREE/PREMIUM options nahi.
+   Selected chip ka stroke chip ke exact pill shape par fit hota hai:
+   border + inset box-shadow (chip ke andar), bahar wala outline/outer
+   shadow nahi — wo strip ke overflow se kat jata tha. */
 .chip.freechip{color:var(--mintTxt);border-color:rgba(34,197,94,.55)}
-.chip.freechip.on{background:var(--mintGrad);border-color:transparent;color:#fff;box-shadow:0 8px 22px rgba(34,197,94,.35)}
+.chip.freechip.on{background:var(--mintGrad);border-color:#16a34a;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
 .chip.premchip{color:#ef4444;border-color:rgba(220,38,38,.55)}
-.chip.premchip.on{background:linear-gradient(120deg,#1c1c1c,#000 55%,#7f1d1d 135%);border-color:#dc2626;color:#fff;box-shadow:0 8px 22px rgba(220,38,38,.35)}
+.chip.premchip.on{background:linear-gradient(120deg,#1c1c1c,#000 55%,#7f1d1d 135%);border-color:#dc2626;color:#fff;box-shadow:inset 0 0 0 1px rgba(220,38,38,.55)}
 /* text-only logo: sirf "MrAarif" wordmark, koi image nahi (footer me) */
 .wordmark{font-family:Poppins,Inter,system-ui,sans-serif;font-size:clamp(40px,9vw,64px);font-weight:800;font-style:normal;line-height:1.05;letter-spacing:-.02em;overflow-wrap:break-word}
 .wordmark:after{content:"";display:block;width:64px;height:4px;border-radius:99px;background:linear-gradient(90deg,var(--txt),#dc2626);margin:16px auto 0}
@@ -158,11 +161,23 @@ section.block{padding:clamp(38px,7vw,58px) 0 8px;position:relative}
 .searchbox input{flex:1;background:none;border:0;outline:0;height:52px;font-size:16px;min-width:0;color:var(--txt)}
 .searchrow .pillbtn{flex:0 1 auto}
 @media(max-width:560px){.searchrow .pillbtn{flex:1 1 100%}}
-.chips{display:flex;gap:9px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:4px 2px 12px;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none;mask-image:linear-gradient(90deg,#000 94%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 94%,transparent)}.chips::-webkit-scrollbar{display:none}
-.chip{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:999px;padding:10px 16px;font-weight:700;font-size:13.5px;min-height:44px;flex:none;white-space:nowrap}
-.chip:hover{border-color:#888}
-.chip.on{background:var(--btnGrad);border-color:transparent;color:#fff}
-.chip small{opacity:.75;font-weight:600}
+/* strip me mask-fade nahi: right kinare wale chip ka stroke fade/kata
+   hua lagta tha. Padding har taraf itni hai ki chip ka border kabhi
+   overflow se kate nahi. */
+.chips{display:flex;gap:9px;flex-wrap:nowrap;align-items:center;overflow-x:auto;overflow-y:hidden;padding:6px 4px 10px;scroll-padding-inline:4px;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none}.chips::-webkit-scrollbar{display:none}
+/* har chip ki height/padding/border-width fixed — selected ho ya na ho,
+   size bilkul same rehta hai, koi jump nahi. Stroke hamesha chip ke
+   pill border-radius ke saath chip ke andar hi banta hai. */
+.chip{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--card);border:1.5px solid var(--line);color:var(--txt);border-radius:999px;padding:0 18px;font-weight:700;font-size:13.5px;line-height:1;height:44px;min-height:44px;flex:none;white-space:nowrap;outline:none;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
+.chip:not(.on):hover{border-color:#888}
+.chip.freechip:not(.on):hover{border-color:rgba(34,197,94,.9)}
+.chip.premchip:not(.on):hover{border-color:rgba(220,38,38,.9)}
+.chip.on{background:var(--btnGrad);border-color:#dc2626;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+.chip small{opacity:.75;font-weight:600;line-height:1}
+/* keyboard focus ring bhi outline ki jagah inset hai, taaki pill shape
+   ke andar exact fit ho aur strip ke overflow se kabhi kate nahi */
+.chip:focus{outline:none}
+.chip:focus-visible,.chip.on:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--txt)}
 .prembanner{background:linear-gradient(120deg,#1c1c1c,#000 70%);border:1.5px solid #dc2626;border-radius:26px;padding:clamp(18px,4vw,26px);color:#fff;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:10px 0 26px;box-shadow:0 18px 44px rgba(220,38,38,.25)}
 .prembanner h3{font-size:clamp(18px,4vw,22px);line-height:1.3}
 .prembanner p{opacity:.94;font-size:14px;margin-top:5px}
