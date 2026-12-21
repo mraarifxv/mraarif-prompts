@@ -30,7 +30,7 @@
 body.light{--bg:#fff;--bg2:#f4f4f4;--card:#fff;--card2:#ededed;--line:#d6d6d6;--cardSurface:linear-gradient(180deg,#fff,#f6f6f6);--cardBorder:rgba(0,0,0,.06);--cardShadow:0 12px 32px rgba(0,0,0,.14),0 2px 8px rgba(0,0,0,.08);--cardShadowHover:0 20px 44px rgba(0,0,0,.18),0 6px 16px rgba(0,0,0,.1);--txt:#000;--mut:#555;--mintTxt:#15803d;--purple:#dc2626;--premTxt:#000;--headGrad:linear-gradient(92deg,#ef4444,#b91c1c);--shadow:0 16px 38px rgba(0,0,0,.14)}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.5;overflow-x:hidden;padding-top:78px;padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transition:background .3s,color .3s}
+body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.5;overflow-x:hidden;padding-top:112px;padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transition:background .3s,color .3s}
 h1,h2,h3,.pop{font-family:Poppins,Inter,system-ui,sans-serif}
 a{color:inherit;text-decoration:none}
 button{font-family:inherit;cursor:pointer;border:0;min-height:44px;background:none;color:inherit}
@@ -39,11 +39,18 @@ img,svg,video,iframe{max-width:100%}
 :focus-visible{outline:3px solid #ef4444;outline-offset:2px}
 .wrap{width:100%;max-width:1280px;margin:0 auto;padding-left:clamp(14px,4vw,36px);padding-right:clamp(14px,4vw,36px);position:relative;z-index:2}
 /* ---------- header ---------- */
-/* Header bilkul fixed hai — scroll karne par bhi upar hi rehta hai,
-   page ka content uske neeche se scroll hota hai. Body par utni hi
-   padding-top hai taaki pehla content header ke peeche na chhupe. */
-header{position:fixed;top:0;left:0;right:0;z-index:60;padding:10px clamp(10px,2.5vw,20px) 0}
-.nav{max-width:1240px;margin:0 auto;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px;padding:8px 10px;box-shadow:var(--shadow);position:relative}
+/* Header bilkul fixed hai — scroll karne par bhi upar hi rehta hai.
+   Upar wala hissa (naam/nav ke peeche) poora solid gradient hai —
+   dark me black, light me white — wahan content bilkul nahi dikhta.
+   Sirf header ke neeche wale kinare par gradient fade hai: scroll
+   hota content wahan dheere-dheere gayab hokar header ke neeche
+   ghusta hua dikhta hai. Neeche koi extra line/shape nahi hai.
+   Body par utni hi padding-top hai taaki pehla content fade wale
+   hisse me bhi na aaye. */
+header{position:fixed;top:0;left:0;right:0;z-index:60;padding:10px clamp(10px,2.5vw,20px) 34px;background:linear-gradient(180deg,#101010 0%,#000 52%,#000 calc(100% - 30px),rgba(0,0,0,.88) calc(100% - 19px),rgba(0,0,0,.45) calc(100% - 9px),rgba(0,0,0,0) 100%);pointer-events:none}
+header .nav,header .menu{pointer-events:auto}
+body.light header{background:linear-gradient(180deg,#fff 0%,#f8f8f8 52%,#fff calc(100% - 30px),rgba(255,255,255,.88) calc(100% - 19px),rgba(255,255,255,.45) calc(100% - 9px),rgba(255,255,255,0) 100%)}
+.nav{max-width:1240px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:999px;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px;padding:8px 10px;box-shadow:var(--shadow);position:relative}
 .navside{display:flex;align-items:center;gap:10px;min-width:0}
 .navside.right{justify-content:flex-end}
 /* "MrAarif PROMPTS" title hamesha exact centre me, bada aur ek line me */
@@ -80,8 +87,9 @@ header{position:fixed;top:0;left:0;right:0;z-index:60;padding:10px clamp(10px,2.
    sirf circle wala person icon rehta hai, title centre me bada fit */
 @media(max-width:1149px){.nav .cta{display:none}}
 @media(max-width:719px){
- body{padding-top:72px}
- header{padding:8px 6px 0}
+ body{padding-top:100px}
+ header{padding:8px 6px 30px;background:linear-gradient(180deg,#101010 0%,#000 52%,#000 calc(100% - 26px),rgba(0,0,0,.88) calc(100% - 16px),rgba(0,0,0,.45) calc(100% - 8px),rgba(0,0,0,0) 100%)}
+ body.light header{background:linear-gradient(180deg,#fff 0%,#f8f8f8 52%,#fff calc(100% - 26px),rgba(255,255,255,.88) calc(100% - 16px),rgba(255,255,255,.45) calc(100% - 8px),rgba(255,255,255,0) 100%)}
  .nav{padding:7px;gap:6px}
  .navside{gap:5px}
  .iconbtn{width:40px;height:40px;min-height:40px;font-size:15px}
@@ -100,16 +108,8 @@ header{position:fixed;top:0;left:0;right:0;z-index:60;padding:10px clamp(10px,2.
 }
 @media(max-width:320px){.logo{font-size:16px}}
 /* ---------- hero ---------- */
-.hero{position:relative;padding:clamp(18px,4vw,34px) 0 6px;overflow:hidden}
+.hero{position:relative;padding:clamp(14px,3vw,24px) 0 6px;overflow:hidden}
 .hero:before{content:"";position:absolute;inset:-40% -20% auto;height:70%;background:radial-gradient(55% 90% at 82% 0%,rgba(220,38,38,.22),transparent 62%),radial-gradient(45% 80% at 8% 8%,rgba(255,255,255,.1),transparent 62%);pointer-events:none}
-.marquee{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);margin-bottom:clamp(24px,5vw,40px);position:relative;z-index:2}
-.mtrack{display:flex;gap:14px;width:max-content;animation:scroll 46s linear infinite;padding:18px 8px}
-.marquee:hover .mtrack{animation-play-state:paused}
-@keyframes scroll{to{transform:translateX(-50%)}}
-.mcard{width:clamp(196px,44vw,262px);flex:none;border-radius:20px;overflow:hidden;border:1px solid var(--cardBorder);background:var(--cardSurface);cursor:pointer;text-align:left;color:var(--txt);padding:8px;box-shadow:var(--cardShadow);position:relative;transform-origin:center;transition:transform .28s cubic-bezier(.22,1,.36,1),border-color .28s ease,box-shadow .28s ease}
-.mcard .cov{border-radius:14px}
-.mcard:active{transform:translateY(-2px) scale(1.02)}
-.mcard p{font-size:11.5px;font-weight:800;text-transform:uppercase;line-height:1.4;padding:10px 4px 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;height:calc(2.8em + 22px)}
 /* home categories: hero me MrAarif/tagline/Subscribe ki jagah sliding chips strip */
 .homecats{position:relative;z-index:2}
 .homecats .chips{padding:6px 4px 10px}
@@ -154,7 +154,6 @@ section.block{padding:clamp(38px,7vw,58px) 0 8px;position:relative}
 .card:active{transform:translateY(-2px) scale(1.02);border-color:rgba(239,68,68,.35);box-shadow:var(--cardShadowHover);z-index:5}
 @media(hover:hover) and (pointer:fine){
  .card:hover,.card:focus-within{transform:translateY(-6px) scale(1.045);border-color:rgba(239,68,68,.35);box-shadow:var(--cardShadowHover);z-index:5}
- .mcard:hover,.mcard:focus-visible{transform:translateY(-5px) scale(1.035);border-color:rgba(239,68,68,.35);box-shadow:var(--cardShadowHover);z-index:5}
 }
 .cardbody{padding:14px 6px 6px;display:flex;flex-direction:column;gap:9px;flex:1;min-width:0}
 .card h3{font-size:16.5px;line-height:1.4;font-weight:700;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word;cursor:pointer}
@@ -171,13 +170,13 @@ section.block{padding:clamp(38px,7vw,58px) 0 8px;position:relative}
 .cov{position:relative;width:100%;aspect-ratio:16/9;background:#111;overflow:hidden;flex:none}
 .cov>svg{position:absolute;inset:0;width:100%;height:100%;display:block;transition:transform .35s cubic-bezier(.22,1,.36,1)}
 .cov>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s cubic-bezier(.22,1,.36,1)}
-@media(hover:hover) and (pointer:fine){.card:hover .cov>img,.card:hover .cov>svg,.mcard:hover .cov>img,.mcard:hover .cov>svg{transform:scale(1.06)}}
+@media(hover:hover) and (pointer:fine){.card:hover .cov>img,.card:hover .cov>svg{transform:scale(1.06)}}
 .cov[data-open]{cursor:pointer}
 .badge{position:absolute;top:10px;right:10px;font-size:11px;font-weight:900;letter-spacing:.06em;padding:6px 11px;border-radius:999px;text-transform:uppercase;z-index:3;box-shadow:0 6px 16px rgba(0,0,0,.35);white-space:nowrap}
 .badge.free{background:var(--mintGrad);color:#fff}
 .badge.prem{background:#000;color:#fff;border:1.5px solid #ef4444}
 .cov .play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:50px;height:50px;border-radius:50%;background:rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.9);color:#fff;display:grid;place-items:center;font-size:17px;padding-left:3px;z-index:2;transition:transform .2s ease,background .2s ease}
-.card:hover .play,.mcard:hover .play{background:var(--purple2);transform:translate(-50%,-50%) scale(1.08)}
+.card:hover .play{background:var(--purple2);transform:translate(-50%,-50%) scale(1.08)}
 .pillbtn{background:var(--btnGrad);color:#fff;font-weight:800;text-transform:uppercase;letter-spacing:.05em;font-size:13px;border-radius:999px;padding:13px 26px;box-shadow:0 10px 26px rgba(220,38,38,.32);display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;max-width:100%;text-align:center}
 .pillbtn:hover{filter:brightness(1.14)}
 .pillbtn.green{background:var(--mintGrad);color:#fff;box-shadow:0 10px 26px rgba(34,197,94,.28)}
@@ -323,7 +322,6 @@ footer .wordmark{font-size:clamp(30px,7vw,38px);position:relative;z-index:2}
 @media(max-width:640px){
  .grid,.relgrid{gap:18px 12px}
  .card{border-radius:20px;padding:9px;border:1px solid var(--cardBorder);background:var(--cardSurface);box-shadow:var(--cardShadow)}
- .mcard{border:1px solid var(--cardBorder);background:var(--cardSurface);box-shadow:var(--cardShadow)}
  .card .cov{border-radius:13px}
  .cardbody{padding:11px 4px 5px;gap:7px}
  .card h3{font-size:13.5px;line-height:1.35;-webkit-line-clamp:2;min-height:2.7em}
@@ -337,12 +335,10 @@ footer .wordmark{font-size:clamp(30px,7vw,38px);position:relative;z-index:2}
 }
 
 /* hover pop: rounded corners stay fully rounded, no square outline/box behind */
-.card,.mcard{isolation:isolate;background-clip:padding-box;-webkit-backface-visibility:hidden;backface-visibility:hidden;will-change:transform}
-.card:hover,.card:focus-within,.card:active,.mcard:hover,.mcard:focus-visible,.mcard:active{outline:none;border-radius:24px}
-.mcard:hover,.mcard:focus-visible,.mcard:active{border-radius:20px}
-.card .cov,.mcard .cov{overflow:hidden;transform:translateZ(0)}
+.card{isolation:isolate;background-clip:padding-box;-webkit-backface-visibility:hidden;backface-visibility:hidden;will-change:transform}
+.card:hover,.card:focus-within,.card:active{outline:none;border-radius:24px}
+.card .cov{overflow:hidden;transform:translateZ(0)}
 .card .cov{border-radius:16px}
-.mcard .cov{border-radius:14px}
 @media(max-width:640px){.card:hover,.card:focus-within,.card:active{border-radius:20px}.card .cov{border-radius:13px}}
 .qrbox{background:#fff;border-radius:22px;padding:18px;text-align:center;margin:18px auto;max-width:320px}
 .qrbox img{width:100%;max-width:260px;height:auto;display:block;margin:0 auto;border-radius:12px}
@@ -385,7 +381,7 @@ footer .wordmark{font-size:clamp(30px,7vw,38px);position:relative;z-index:2}
 .meactions .pillbtn.danger{color:#f87171;border:2px solid rgba(220,38,38,.55);background:transparent;box-shadow:none}
 .mequick{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}
 .mequick .smallbtn{flex:1;white-space:nowrap}
-@media(prefers-reduced-motion:reduce){.mtrack{animation:none}html{scroll-behavior:auto}.card,.mcard,.cov .play,.cov>img,.cov>svg{transition:none}.card:hover,.card:focus-within,.card:active,.mcard:hover,.mcard:active{transform:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card,.cov .play,.cov>img,.cov>svg{transition:none}.card:hover,.card:focus-within,.card:active{transform:none}}
 </style>
 </head>
 <body>
@@ -879,52 +875,136 @@ var DB;
 try{ DB=JSON.parse(localStorage.getItem(LS))||null; }catch(e){ DB=null; }
 if(!DB||!DB.prompts){ DB=JSON.parse(JSON.stringify(DEMO)); save(); }
 DB.settings=Object.assign({},DEMO.settings,DB.settings||{});
+/* Purane version me demo admin password settings me reh gaya ho to use
+   hamesha ke liye saaf kar do — admin access sirf Supabase Auth se hai,
+   page ke code ya saved data me koi password nahi rehta. */
+["adminPass","adminPassword","demoPassword","password"].forEach(function(k){delete DB.settings[k]});
 function save(){ try{var c=JSON.parse(JSON.stringify(DB));c.prompts=c.prompts.filter(function(p){return p.source!=="supabase"});localStorage.setItem(LS,JSON.stringify(c));}catch(e){} }
 var S=function(){return DB.settings};
 /* ================= SUPABASE LIVE DATA ================= */
 var SB_URL="https://zgajtvmzbpgzdyrtqmug.supabase.co";
 var SB_KEY="sb_publishable_IBeyscu_sI5Au-iDYsr3Yw_ACGblXA4";
 var sbCats=[];
-function sbSession(){try{return JSON.parse(localStorage.getItem("mraarif_sb_session")||"null")}catch(e){return null}}
-function sbToken(){var s=sbSession();return (s&&s.access_token&&s.expires_at>Date.now())?s.access_token:null}
-function sbEmail(){var s=sbSession();return s?s.email:""}
+/* ---------- admin identity: EK hi jagah, har jagah yahi use hota hai ----------
+   Email compare hamesha normalized hota hai: capital letter, aage-peeche
+   ya beech ka extra space, copy-paste se aaya invisible character —
+   kuch bhi ho, admin email pehchana jayega. */
+var ADMIN_EMAIL="admin@mraarif.in";
+function normEmail(e){return String(e||"").replace(/[\s\u200B-\u200D\uFEFF]/g,"").toLowerCase()}
+function isAdminEmail(e){return normEmail(e)===ADMIN_EMAIL}
+/* Session pehle memory me rehta hai, phir localStorage me. Kuch in-app
+   browser / private mode me localStorage likhna fail ho jata hai — pehle
+   wahan login success hone ke baad bhi session milta hi nahi tha, isliye
+   Admin Panel khulta hi nahi tha. Memory cache se isi session me panel
+   hamesha khulega; localStorage chal raha ho to reload par bhi bachega. */
+var sbSessionCache=null,sbSessionCacheLoaded=false;
+function sbSession(){
+ if(sbSessionCacheLoaded)return sbSessionCache;
+ sbSessionCacheLoaded=true;
+ try{sbSessionCache=JSON.parse(localStorage.getItem("mraarif_sb_session")||"null")}catch(e){sbSessionCache=null}
+ if(sbSessionCache&&sbSessionCache.email)sbSessionCache.email=normEmail(sbSessionCache.email);
+ return sbSessionCache;}
+function sbStoreSession(sess){
+ sbSessionCache=sess;sbSessionCacheLoaded=true;
+ try{
+  if(sess)localStorage.setItem("mraarif_sb_session",JSON.stringify(sess));
+  else localStorage.removeItem("mraarif_sb_session");
+ }catch(e){/* storage band hai to bhi memory wala session kaam karega */}
+ return sess;}
+function sbJwtExpMs(token){
+ try{
+  var part=String(token||"").split(".")[1];if(!part)return 0;
+  part=part.replace(/-/g,"+").replace(/_/g,"/");
+  while(part.length%4)part+="=";
+  var payload=JSON.parse(atob(part));
+  return payload&&payload.exp?payload.exp*1000:0;
+ }catch(e){return 0}}
+function sbToken(){
+ var s=sbSession();if(!s||!s.access_token)return null;
+ var exp=Number(s.expires_at)||0;
+ if(exp&&exp<1000000000000)exp=exp*1000; /* purana session seconds me ho to */
+ var jwtExp=sbJwtExpMs(s.access_token);
+ var until=Math.max(exp,jwtExp);
+ /* expiry ki jaankari hi na ho to token ko valid mano — server khud
+    reject karega agar galat hua; panel bina wajah band nahi hoga */
+ if(until&&until<=Date.now())return null;
+ return s.access_token;}
+function sbEmail(){var s=sbSession();return s?normEmail(s.email):""}
+function isAdmin(){return !!sbToken()&&isAdminEmail(sbEmail())}
+function isMember(){return !!sbToken()}
+function hasRefreshableSession(){var s=sbSession();return !!(s&&s.refresh_token&&s.email)}
 function sbHeaders(auth,json){var h={apikey:SB_KEY};var t=sbToken();if(auth&&t)h.Authorization="Bearer "+t;if(json)h["Content-Type"]="application/json";return h}
-function sbReq(path,opts){opts=opts||{};return fetch(SB_URL+path,opts).then(function(r){
- if(!r.ok)return r.text().then(function(t){
-  var msg="",code="";
-  try{var j=JSON.parse(t);msg=j.msg||j.message||j.error_description||j.error||"";code=j.error_code||j.code||"";}catch(e){}
-  var err=new Error(msg||("Request failed ("+r.status+")"));
-  err.sbCode=String(code||"");err.sbStatus=r.status;throw err;});
- return r.status===204?null:r.json().catch(function(){return null});});}
+function sbReq(path,opts){
+ opts=opts||{};
+ /* network atak jaye to login button hamesha "Logging in..." par na ruke */
+ var ctrl=null,timer=null;
+ try{
+  if(typeof AbortController!=="undefined"){
+   ctrl=new AbortController();opts.signal=ctrl.signal;
+   timer=setTimeout(function(){try{ctrl.abort()}catch(e){}},20000);
+  }
+ }catch(e){}
+ function done(){if(timer)clearTimeout(timer)}
+ return fetch(SB_URL+path,opts).then(function(r){
+  done();
+  if(!r.ok)return r.text().then(function(t){
+   var msg="",code="";
+   try{
+    var j=JSON.parse(t);
+    msg=j.msg||j.message||j.error_description||"";
+    if(!msg&&j.error)msg=(typeof j.error==="string")?j.error:(j.error.message||"");
+    code=j.error_code||j.code||"";
+   }catch(e){msg=String(t||"").trim().slice(0,200)}
+   var err=new Error(msg||("Request failed ("+r.status+")"));
+   err.sbCode=String(code||"");err.sbStatus=r.status;throw err;});
+  return r.status===204?null:r.json().catch(function(){return null});
+ },function(e){
+  done();
+  if(e&&e.name==="AbortError")throw new Error("Network timeout — please check your internet and try again.");
+  throw e;});}
 function sbErrText(e){
- if(e&&e.sbCode==="invalid_credentials")return "Invalid login credentials — please check your email and password.";
- if(e&&e.sbCode==="email_not_confirmed")return "Email not confirmed for this account.";
- if(e&&(e.sbCode==="user_already_exists"||e.sbCode==="email_exists"))return "This email already has an account — please log in with your password.";
- if(e&&e.sbCode==="weak_password")return "Password is too weak — please use a longer password.";
- return (e&&e.message)?e.message:"Something went wrong. Please try again.";}
+ /* Asli Supabase error jaisa hai waisa dikhao, saath me chhota hint —
+    error chhupane se user ko pata hi nahi chalta tha galti kahan hai. */
+ var raw=(e&&e.message)?String(e.message):"Something went wrong. Please try again.";
+ var code=(e&&e.sbCode)?String(e.sbCode):"";
+ var hint="";
+ if(code==="invalid_credentials")hint=" — please check your email and password.";
+ else if(code==="user_already_exists"||code==="email_exists")hint=" — this email already has an account, please log in with your password.";
+ else if(code==="weak_password")hint=" — please use a longer password.";
+ else if(code==="email_not_confirmed")hint=" — this account's email is not confirmed yet.";
+ return raw+(code&&raw.indexOf(code)<0?" ("+code+")":"")+hint;}
 function slugify(t){return String(t||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,90)||("prompt-"+Date.now())}
 function sbSaveSession(d,email){
  var sess={access_token:d.access_token,refresh_token:d.refresh_token||"",
-  expires_at:Date.now()+((d.expires_in||3600)*1000),
-  email:String((d.user&&d.user.email)||email||"").trim().toLowerCase(),uid:(d.user&&d.user.id)||""};
- try{localStorage.setItem("mraarif_sb_session",JSON.stringify(sess))}catch(e){}
- return sess;}
+  expires_at:Date.now()+((Number(d.expires_in)||3600)*1000),
+  email:normEmail((d.user&&d.user.email)||email||""),uid:(d.user&&d.user.id)||""};
+ return sbStoreSession(sess);}
+/* Admin login = hamesha sirf sign-in. Ye function kabhi signup call
+   nahi karta, aur session save hone ke baad khud check karta hai ki
+   isAdmin() sach me true hua ya nahi — warna chup-chaap subscription
+   page par bhej dene ki jagah saaf error dikhta hai. */
 function sbLogin(email,pass){
- email=String(email||"").trim().toLowerCase();
+ email=normEmail(email);
  return sbReq("/auth/v1/token?grant_type=password",{method:"POST",headers:sbHeaders(false,true),
   body:JSON.stringify({email:email,password:pass})}).then(function(d){
   if(!d||!d.access_token)throw new Error("Login failed — no session returned. Please try again.");
-  return sbSaveSession(d,email);});}
-function sbLogout(){try{localStorage.removeItem("mraarif_sb_session")}catch(e){} mySub=null;mySubLoaded=false;}
+  var sess=sbSaveSession(d,email);
+  if(isAdminEmail(email)&&!isAdmin())
+   throw new Error("Admin login succeeded but the session could not be saved on this device. Please try again, or open the site in your browser instead of an in-app view.");
+  return sess;});}
+function sbLogout(){sbStoreSession(null);mySub=null;mySubLoaded=false;}
 function sbUserId(){var s=sbSession();return s?(s.uid||""):""}
 function sbEnsureUid(){
  if(sbUserId()||!sbToken())return Promise.resolve(sbUserId());
  return sbReq("/auth/v1/user",{headers:sbHeaders(true)}).then(function(u){
-  var s=sbSession();if(s&&u){s.uid=u.id;s.email=u.email||s.email;
-   try{localStorage.setItem("mraarif_sb_session",JSON.stringify(s))}catch(e){}}
+  var s=sbSession();if(s&&u){s.uid=u.id;s.email=normEmail(u.email||s.email);sbStoreSession(s);}
   return sbUserId();}).catch(function(){return ""});}
 function sbRegister(email,pass){
- email=String(email||"").trim().toLowerCase();
+ email=normEmail(email);
+ /* JAD WALA FIX: admin email par signup endpoint kabhi call nahi hoga —
+    chahe user "Create New Account" dabaye ya kahin aur se ye function
+    call ho. Admin account pehle se hai; seedha sign-in hoga. */
+ if(isAdminEmail(email))return sbLogin(email,pass);
  return sbReq("/auth/v1/signup",{method:"POST",headers:sbHeaders(false,true),
   body:JSON.stringify({email:email,password:pass})}).then(function(d){
   /* No email verification step: if signup returns a session, log in with it
@@ -938,7 +1018,9 @@ function sbRegister(email,pass){
  });}
 var mySub=null,mySubLoaded=false;
 function fetchMySub(){
- if(!sbToken()){mySub=null;mySubLoaded=true;return Promise.resolve(null);}
+ /* Admin ko subscription nahi chahiye; admin ke liye query chalegi to
+    dusre user ki row uth sakti hai, isliye admin par seedha skip. */
+ if(!sbToken()||isAdmin()){mySub=null;mySubLoaded=true;return Promise.resolve(null);}
  return sbEnsureUid().then(function(){
   return sbReq("/rest/v1/subscriptions?select=*&order=created_at.desc&limit=1",{headers:sbHeaders(true)});})
  .then(function(rows){mySub=(rows&&rows.length)?rows[0]:null;mySubLoaded=true;return mySub;})
@@ -950,15 +1032,33 @@ function sbSaveSetting(key,value){
  return sbReq("/rest/v1/settings?on_conflict=key",{method:"POST",
   headers:Object.assign(sbHeaders(true,true),{Prefer:"resolution=merge-duplicates,return=representation"}),
   body:JSON.stringify({key:key,value:value})});}
+/* Reload par saved session: access token expire ho gaya ho to refresh
+   token se naya le aao. Ek hi time par ek hi refresh chalega (router aur
+   sbInit dono maang sakte hain), aur result memory + localStorage dono
+   me save hoga taaki Admin Panel / profile turant khule. */
+var sbRefreshPromise=null;
 function sbRefresh(){
- var s=sbSession();if(!s||!s.refresh_token||sbToken())return Promise.resolve();
- return sbReq("/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:sbHeaders(false,true),
-  body:JSON.stringify({refresh_token:s.refresh_token})}).then(function(d){
-  try{localStorage.setItem("mraarif_sb_session",JSON.stringify({access_token:d.access_token,
-   refresh_token:d.refresh_token||s.refresh_token,expires_at:Date.now()+((d.expires_in||3600)*1000),
-   email:String((d.user&&d.user.email)||s.email||"").trim().toLowerCase(),
-   uid:(d.user&&d.user.id)||s.uid||""}))}catch(e){}
- }).catch(function(){sbLogout()});}
+ var s=sbSession();
+ if(sbToken())return Promise.resolve(true);
+ if(!s||!s.refresh_token)return Promise.resolve(false);
+ if(sbRefreshPromise)return sbRefreshPromise;
+ var refreshToken=s.refresh_token;
+ sbRefreshPromise=sbReq("/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:sbHeaders(false,true),
+  body:JSON.stringify({refresh_token:refreshToken})}).then(function(d){
+  sbRefreshPromise=null;
+  if(!d||!d.access_token){sbLogout();return false}
+  sbStoreSession({access_token:d.access_token,
+   refresh_token:d.refresh_token||refreshToken,
+   expires_at:Date.now()+((Number(d.expires_in)||3600)*1000),
+   email:normEmail((d.user&&d.user.email)||s.email||""),
+   uid:(d.user&&d.user.id)||s.uid||""});
+  return !!sbToken();
+ }).catch(function(){
+  sbRefreshPromise=null;
+  /* refresh fail = session sach me khatm; saaf karke login form dikhao */
+  if(sbSession()&&sbSession().refresh_token===refreshToken)sbLogout();
+  return false;});
+ return sbRefreshPromise;}
 
 function hasHindiText(t){return /\b(hai|hain|karo|karna|nahi|aur|bhi|mera|meri|tumhara|aapka|kyunki|lekin|bahut|abhi|chahiye|milega|milegi|hoga|hogi|raha|rahi|gaya|gayi|wala|wali|wale|ke liye|me saare|sabke|dekho|banao|likho|kholo|band karo)\b/i.test(String(t||""))}
 function sbMapPrompt(r,catName){
@@ -1030,7 +1130,13 @@ function sbInit(){
    var v=r.value;if(v&&typeof v==="object")v=v.value;
    if(typeof v==="string"&&v.trim()&&!hasHindiText(v))DB.settings[k]=v;});
   return fetchMySub().then(function(){save();render(window.scrollY);});
- }).catch(function(){/* if Supabase is unreachable, the site keeps running on demo data */});}
+ }).catch(function(){
+  /* Data na mile to site demo data par chalegi, lekin session refresh
+     ho chuka ho sakta hai — header/profile/panel ki halat fresh karne
+     ke liye render zaroor karo, warna purani "logged out" screen
+     atki reh jati thi. */
+  try{render(window.scrollY)}catch(e){}
+ });}
 function sbEnsureCategory(name){
  var found=null;sbCats.forEach(function(c){if(String(c.name).toLowerCase()===String(name).toLowerCase())found=c});
  if(found)return Promise.resolve(found.id);
@@ -1246,7 +1352,7 @@ function applyChrome(){
  $("logoA").textContent=nm.slice(0,-1).join(" ")||nm[0];
  $("logoB").textContent=(nm[nm.length-1]||"").toUpperCase();
  document.title=S().seoTitle||S().siteName;
- var adm=(typeof isAdmin==="function"&&isAdmin());
+ var adm=isAdmin();
  document.querySelectorAll(".adminSlot").forEach(function(el){
   el.innerHTML=adm?'<a href="#/admin">'+el.getAttribute("data-label")+"</a>":"";});
  /* top-right Me/profile: circle me sirf person icon, baki kuch nahi.
@@ -1254,7 +1360,10 @@ function applyChrome(){
     login ho to wahi icon red bhara hua dikhta hai aur click par
     profile section (#/me) khulta hai. Icon dono halat me wahi rehta
     hai — sirf rang aur link badalta hai, koi text/initial nahi. */
- var loggedIn=!!sbToken(), ab=$("accountBtn");
+ /* token expire ho lekin refreshable session saved ho to bhi person
+    icon profile (#/me) par jayega — wahan session restore hoke
+    Admin Panel button dikhega, login form par wapas nahi phenkega */
+ var loggedIn=!!sbToken()||hasRefreshableSession(), ab=$("accountBtn");
  if(ab){
   if(loggedIn){
    ab.className="accountbtn me";ab.href="#/me";
@@ -1296,9 +1405,6 @@ function homeHTML(){
  var inCat=function(p){return state.cat==="all"||p.category===state.cat};
  var free=DB.prompts.filter(function(p){return p.type==="free"&&inCat(p)});
  var prem=DB.prompts.filter(function(p){return p.type==="premium"&&inCat(p)});
- var strip=DB.prompts.slice(0,10).concat(DB.prompts.slice(0,10)).map(function(p){
-   return '<div class="mcard" data-open="'+p.id+'" title="'+esc(p.title)+'">'+cover(p,true,"noopen")+"<p>"+esc(p.title)+"</p></div>";
- }).join("");
  var catNote=state.cat==="all"?"":" in "+esc(state.cat);
  var freeSec='<section class="block band"><div class="wrap"><div class="sec-head"><h2>Free <span>Prompts</span></h2><p>Copy without logging in and make your video today'+catNote+"</p></div>"+
   (free.length?'<div class="grid" id="freeList">'+free.slice(0,state.freeShown).map(cardHTML).join("")+"</div>"
@@ -1311,7 +1417,9 @@ function homeHTML(){
   (prem.length>state.premShown?'<div class="loadwrap"><button class="pillbtn" id="morePrem">Load More Premium Prompts →</button></div>':"")+
   '<div class="loadwrap" style="margin-top:18px"><a class="pillbtn ghost" href="#/prompts" style="display:inline-block">See All Prompts →</a></div>'+
   "</div></section>";
- return '<div class="hero"><div class="marquee" aria-hidden="false"><div class="mtrack">'+strip+"</div></div>"+
+ /* Home seedha categories strip se shuru hota hai — upar koi
+    left-to-right jaane wali prompt cards (marquee) strip nahi hai. */
+ return '<div class="hero">'+
  '<div class="wrap homecats">'+
  '<div class="chips" role="group" aria-label="Category filter">'+catChipsHTML()+"</div></div></div>"+
  (state.type==="premium"?"":freeSec)+
@@ -1401,8 +1509,8 @@ function joinHTML(){
  var main="";
  if(!loggedIn){
   main='<div class="formcard"><h2>Login / <span>Create Account</span></h2><p class="sub">First log in or create your free account. After login, the subscription page with the payment QR will open.</p>'+
-  '<label class="fl" for="mEmail">Email</label><input class="inp" id="mEmail" type="email" placeholder="your@email.com" autocomplete="email">'+
-  '<label class="fl" for="mPass">Password</label><input class="inp" id="mPass" type="password" placeholder="••••••••" autocomplete="current-password">'+
+  '<label class="fl" for="mEmail">Email</label><input class="inp" id="mEmail" type="email" placeholder="your@email.com" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email">'+
+  '<label class="fl" for="mPass">Password</label><input class="inp" id="mPass" type="password" placeholder="••••••••" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">'+
   '<div class="err" id="mErr"></div><div class="ok" id="mOk"></div>'+
   '<button class="pillbtn" id="mLogin" style="width:100%;margin-top:22px;padding:15px">Log In</button>'+
   '<button class="pillbtn ghost" id="mRegister" style="width:100%;margin-top:12px;padding:15px">Create New Account</button></div>';
@@ -1514,8 +1622,8 @@ function meHTML(){
 "use strict";
 /* ================= ADMIN ================= */
 var adminTab="prompts", editingId=null;
-function isMember(){return !!sbToken()}
-function isAdmin(){return !!sbToken()&&String(sbEmail()||"").trim().toLowerCase()==="admin@mraarif.in"}
+/* isAdmin()/isMember() upar auth section me hain — ek hi definition,
+   taaki har jagah admin ki pehchan bilkul ek jaisi ho. */
 function adminHTML(){
  var head='<div class="wrap"><div class="adminbar"><h1>Admin <span>Panel</span></h1>'+
   '<a class="smallbtn" href="#/">👀 View Website</a><button class="smallbtn danger" id="aLogout">Logout</button></div>'+
@@ -1665,6 +1773,29 @@ function promptForm(p){
 /* scroll bina smooth animation ke — Load More jaisi in-place re-render par
    position wahi rahe, page top par na jaye (smooth scrollTo race karta tha) */
 function scrollInstant(y){var h=document.documentElement,old=h.style.scrollBehavior;h.style.scrollBehavior="auto";window.scrollTo(0,y);h.style.scrollBehavior=old}
+/* Saved session ka access token expire ho gaya ho to pehle refresh
+   karke session wapas lao, phir wahi page dikhao. Pehle #/admin seedha
+   #/join par phenk deta tha aur refresh ke baad bhi panel nahi khulta
+   tha. Ek refresh token par ek hi koshish — loop kabhi nahi banega. */
+var lastRestoreRefreshToken="",sessionRestoreAttempts=0;
+function sessionRestoreHTML(){
+ return '<div class="wrap"><div class="formcard" style="text-align:center">'+
+  '<div class="avatarbig" style="margin:0 auto">👤</div>'+
+  '<h2 class="pop" style="font-size:21px;margin-top:16px">Restoring your <span>session</span>...</h2>'+
+  '<p class="hint" style="margin-top:10px">⏳ One second — checking your saved login.</p>'+
+  '</div></div>';}
+function needsSessionRestore(){
+ if(sbToken()||!hasRefreshableSession()||sessionRestoreAttempts>=3)return false;
+ return sbSession().refresh_token!==lastRestoreRefreshToken;}
+function restoreSessionThenRender(route){
+ sessionRestoreAttempts++;
+ lastRestoreRefreshToken=sbSession().refresh_token;
+ sbRefresh().then(function(){
+  var now=(location.hash||"#/").replace(/^#\//,"").split("?")[0];
+  if(now!==route)return; /* user kahin aur chala gaya */
+  if(route==="admin"&&!isAdmin()){location.hash="#/join";return}
+  render();
+ });}
 function render(keepY){
  applyChrome();
  var hash=location.hash||"#/";
@@ -1692,13 +1823,24 @@ function render(keepY){
    if(p){app.innerHTML=detailHTML(p);document.title=p.title+" — "+S().siteName}
    else{app.innerHTML='<div class="wrap"><div class="empty" style="margin-top:40px"><h3>Prompt not found 😕</h3><p style="margin:10px 0 18px">This link may be old.</p><a class="pillbtn" href="#/prompts">See All Prompts</a></div></div>'}
  }
- else if(route==="join"){app.innerHTML=joinHTML();document.title="Join Community — "+S().siteName}
- else if(route==="me"){app.innerHTML=meHTML();document.title="Me — My Account — "+S().siteName;
-   /* profile par subscription status hamesha fresh dikhe */
-   if(sbToken()&&!mySubLoaded&&!meSubFetching){meSubFetching=true;
-    fetchMySub().then(function(){meSubFetching=false;
-     if((location.hash||"").indexOf("#/me")===0)render(window.scrollY);});}}
- else if(route==="admin"){if(isAdmin()){app.innerHTML=adminHTML();document.title="Admin Panel — "+S().siteName}else{location.hash="#/join";return}}
+ else if(route==="join"||route==="me"||route==="admin"){
+   if(needsSessionRestore()){
+    /* saved session expire hai lekin refresh ho sakta hai: login form
+       ya redirect ki jagah restore karo, phir wahi page kholo —
+       admin hai to seedha Admin Panel, profile hai to profile. */
+    app.innerHTML=sessionRestoreHTML();
+    document.title=(route==="admin"?"Admin Panel":route==="me"?"Me — My Account":"Join Community")+" — "+S().siteName;
+    restoreSessionThenRender(route);
+   }
+   else if(route==="join"){app.innerHTML=joinHTML();document.title="Join Community — "+S().siteName}
+   else if(route==="me"){app.innerHTML=meHTML();document.title="Me — My Account — "+S().siteName;
+     /* profile par subscription status hamesha fresh dikhe */
+     if(sbToken()&&!mySubLoaded&&!meSubFetching){meSubFetching=true;
+      fetchMySub().then(function(){meSubFetching=false;
+       if((location.hash||"").indexOf("#/me")===0)render(window.scrollY);});}}
+   else if(isAdmin()){app.innerHTML=adminHTML();document.title="Admin Panel — "+S().siteName}
+   else{location.hash="#/join";return}
+ }
  else{app.innerHTML=homeHTML()}
  /* keepY number ho to wahi scroll position rakho (Load More); hashchange
     event object bhejta hai, isliye typeof check zaroori hai. Navigation
@@ -1822,45 +1964,65 @@ function bind(){
    else fallback();
    function fallback(){var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();done()}
  };
- var ml=$("mLogin"),mr=$("mRegister");
+ var ml=$("mLogin"),mr=$("mRegister"),authInFlight=false;
  function authBusy(btn,label){
   var er=$("mErr"),ok=$("mOk");
   if(er)er.style.display="none";if(ok)ok.style.display="none";
   if(ml)ml.disabled=true;if(mr)mr.disabled=true;
   btn.textContent=label;}
  function authDone(){
+  authInFlight=false;
   if(ml){ml.disabled=false;ml.textContent="Log In";}
   if(mr){mr.disabled=false;mr.textContent="Create New Account";}}
  function authError(e){
   authDone();
-  var er=$("mErr");if(er){er.style.display="block";er.textContent="❌ "+sbErrText(e);}}
+  /* asli Supabase error form me dikhao; form na mile to toast me */
+  var er=$("mErr");
+  if(er){er.style.display="block";er.textContent="❌ "+sbErrText(e);}
+  else toast("❌ "+sbErrText(e));}
  function afterAuth(isNew){
+  authDone();
+  sessionRestoreAttempts=0;lastRestoreRefreshToken="";
+  /* Admin hai to subscription check ka wait kiye bina seedha panel —
+     session save hote hi isAdmin() true hai, panel turant khulega. */
+  if(isAdmin()){
+   mySub=null;mySubLoaded=true;
+   toast("👑 Welcome back!");
+   location.hash="#/admin";
+   render();
+   return Promise.resolve();}
   return fetchMySub().then(function(){
-   if(isAdmin()){toast("👑 Welcome back!");location.hash="#/admin";render();return}
    toast(isNew?"✅ Account created — you are logged in. Complete your subscription below."
     :isApproved()?"🔓 Welcome back! Premium is unlocked.":"✅ Logged in — complete your subscription below.");
    if(isApproved())location.hash="#/prompts?type=premium";
    render();});}
- if(ml){
-  ml.onclick=function(){
-   var em=$("mEmail").value.trim().toLowerCase(),pw=$("mPass").value;
-   if(!em||!pw){toast("Enter both email and password");return}
-   authBusy(ml,"⏳ Logging in...");
-   sbLogin(em,pw).then(function(){return afterAuth(false);}).catch(authError);};
-  ["mEmail","mPass"].forEach(function(id){
-   var inp=$(id);if(inp)inp.addEventListener("keydown",function(ev){
-    if(ev.key==="Enter"){ev.preventDefault();ml.onclick();}});});}
- if(mr){mr.onclick=function(){
-   var em=$("mEmail").value.trim().toLowerCase(),pw=$("mPass").value;
-   if(!em||!pw){toast("Enter both email and password");return}
-   if(pw.length<6){toast("Password must be at least 6 characters");return}
-   if(em==="admin@mraarif.in"){
-    /* Admin account already exists — never try to sign it up, sign in directly. */
-    authBusy(mr,"⏳ Logging in...");
-    sbLogin(em,pw).then(function(){return afterAuth(false);}).catch(authError);
-    return;}
+ /* Login aur Create Account dono EK hi raaste se jaate hain:
+    admin email aate hi hamesha sirf sign-in (sbLogin), signup kabhi
+    nahi — button koi sa bhi dabaya ho, Enter dabaya ho, email me
+    capital/extra space ho, kuch farak nahi padta. sbRegister() ke
+    andar bhi wahi guard hai, ye dusri parat hai. */
+ function doAuth(mode){
+  if(authInFlight)return;
+  var emEl=$("mEmail"),pwEl=$("mPass");
+  if(!emEl||!pwEl)return;
+  var em=normEmail(emEl.value),pw=pwEl.value;
+  if(!em||!pw){toast("Enter both email and password");return}
+  var admin=isAdminEmail(em);
+  if(mode==="register"&&!admin&&pw.length<6){
+   toast("Password must be at least 6 characters");return}
+  authInFlight=true;
+  if(admin||mode==="login"){
+   authBusy(mode==="register"&&mr?mr:ml,"⏳ Logging in...");
+   sbLogin(em,pw).then(function(){return afterAuth(false);}).catch(authError);
+  }else{
    authBusy(mr,"⏳ Creating account...");
-   sbRegister(em,pw).then(function(){return afterAuth(true);}).catch(authError);};}
+   sbRegister(em,pw).then(function(){return afterAuth(true);}).catch(authError);
+  }}
+ if(ml)ml.onclick=function(){doAuth("login")};
+ if(mr)mr.onclick=function(){doAuth("register")};
+ ["mEmail","mPass"].forEach(function(id){
+  var inp=$(id);if(inp)inp.addEventListener("keydown",function(ev){
+   if(ev.key==="Enter"){ev.preventDefault();doAuth("login");}});});
  var ulo=$("userLogout");if(ulo)ulo.onclick=function(){
    var wasMe=(location.hash||"").indexOf("#/me")===0;
    sbLogout();toast("Logged out");
