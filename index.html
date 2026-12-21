@@ -73,15 +73,12 @@ header{position:sticky;top:10px;z-index:60;padding:0 clamp(10px,2.5vw,20px)}
 /* home categories: hero me MrAarif/tagline/Subscribe ki jagah sliding chips strip */
 .homecats{position:relative;z-index:2}
 .homecats .chips{padding:2px 2px 8px}
-/* bade FREE / PREMIUM options, categories strip ke upar */
-.typeopts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:4px 0 14px;position:relative;z-index:2}
-.typeopt{display:flex;align-items:center;justify-content:center;gap:9px;min-height:58px;padding:14px 10px;border-radius:18px;border:2px solid var(--line);background:var(--card);font-family:Poppins,Inter,system-ui,sans-serif;font-size:clamp(16px,4.5vw,20px);font-weight:800;letter-spacing:.06em;text-transform:uppercase;transition:transform .2s ease,box-shadow .2s ease,background .2s ease,color .2s ease,border-color .2s ease}
-.typeopt small{font-size:12px;font-weight:700;letter-spacing:0;opacity:.8}
-.typeopt:active{transform:scale(.98)}
-.typeopt.free{color:var(--mintTxt);border-color:rgba(34,197,94,.55)}
-.typeopt.free.on{background:var(--mintGrad);border-color:transparent;color:#fff;box-shadow:0 12px 30px rgba(34,197,94,.38)}
-.typeopt.prem{color:#ef4444;border-color:rgba(220,38,38,.55)}
-.typeopt.prem.on{background:linear-gradient(120deg,#1c1c1c,#000 55%,#7f1d1d 135%);border-color:#dc2626;color:#fff;box-shadow:0 12px 30px rgba(220,38,38,.4)}
+/* categories strip ke andar hi All ke baad Free / Premium chips,
+   phir baaki categories — upar alag bade FREE/PREMIUM options nahi */
+.chip.freechip{color:var(--mintTxt);border-color:rgba(34,197,94,.55)}
+.chip.freechip.on{background:var(--mintGrad);border-color:transparent;color:#fff;box-shadow:0 8px 22px rgba(34,197,94,.35)}
+.chip.premchip{color:#ef4444;border-color:rgba(220,38,38,.55)}
+.chip.premchip.on{background:linear-gradient(120deg,#1c1c1c,#000 55%,#7f1d1d 135%);border-color:#dc2626;color:#fff;box-shadow:0 8px 22px rgba(220,38,38,.35)}
 /* text-only logo: sirf "MrAarif" wordmark, koi image nahi (footer me) */
 .wordmark{font-family:Poppins,Inter,system-ui,sans-serif;font-size:clamp(40px,9vw,64px);font-weight:800;font-style:normal;line-height:1.05;letter-spacing:-.02em;overflow-wrap:break-word}
 .wordmark:after{content:"";display:block;width:64px;height:4px;border-radius:99px;background:linear-gradient(90deg,var(--txt),#dc2626);margin:16px auto 0}
@@ -889,7 +886,7 @@ function sbRefresh(){
 function hasHindiText(t){return /\b(hai|hain|karo|karna|nahi|aur|bhi|mera|meri|tumhara|aapka|kyunki|lekin|bahut|abhi|chahiye|milega|milegi|hoga|hogi|raha|rahi|gaya|gayi|wala|wali|wale|ke liye|me saare|sabke|dekho|banao|likho|kholo|band karo)\b/i.test(String(t||""))}
 function sbMapPrompt(r,catName){
  var p={id:"sb-"+r.id,sbId:r.id,slug:r.slug||slugify(r.title),source:"supabase",
-  title:r.title||"",category:catName||"Tools & AI",type:r.prompt_type==="premium"?"premium":"free",
+  title:r.title||"",category:catName||"Uncategorized",type:r.prompt_type==="premium"?"premium":"free",
   views:(r.views==null?"":String(r.views)),desc:r.description||"",
   prompt:r.prompt_text?skillWrap(r.title,catName,r.prompt_type,r.description||"",r.prompt_text):"",
   cover:r.thumbnail_url||"",refImages:Array.isArray(r.reference_images)?r.reference_images.filter(Boolean):[],video:r.reference_video_url||"",
@@ -902,14 +899,23 @@ function sbInit(){
    sbReq("/rest/v1/prompts?select=*&published=eq.true&order=created_at.desc",{headers:sbHeaders(false)}),
    sbReq("/rest/v1/settings?select=*",{headers:sbHeaders(false)})
   ]);}).then(function(res){
-  var cats=res[0]||[],rows=res[1]||[],settings=res[2]||[];
+  var cats=Array.isArray(res[0])?res[0]:[],rows=res[1]||[],settings=res[2]||[];
   sbCats=cats;
   var catById={};
-  cats.forEach(function(c){catById[c.id]=c.name;
-   if(!DB.categories.some(function(x){return x.name===c.name})){
-    var hues=[["#3a3a3a","#0a0a0a"],["#262626","#000000"],["#454545","#141414"],["#2e2e2e","#050505"]];
-    var h=hues[DB.categories.length%hues.length];
-    DB.categories.push({name:c.name,c1:h[0],c2:h[1],word:String(c.name).toUpperCase()});}});
+  cats.forEach(function(c){catById[c.id]=c.name});
+  /* Supabase categories table hi source of truth hai: admin ne jo category
+     add ki wo strip me aa jayegi, jo delete ki wo sabke liye hat jayegi
+     (purane visitors ke localStorage me bhi nahi bachegi). Local cover
+     colours/word naam match hone par bache rehte hain. */
+  if(Array.isArray(res[0])){
+   var localByName={};
+   DB.categories.forEach(function(c){localByName[c.name]=c});
+   var hues=[["#3a3a3a","#0a0a0a"],["#262626","#000000"],["#454545","#141414"],["#2e2e2e","#050505"]];
+   DB.categories=cats.map(function(c,i){
+    if(localByName[c.name])return localByName[c.name];
+    var h=hues[i%hues.length];
+    return{name:c.name,c1:h[0],c2:h[1],word:String(c.name).toUpperCase()};});
+  }
   var fresh=[];
   rows.forEach(function(r){
    var p=sbMapPrompt(r,catById[r.category_id]);
@@ -946,15 +952,88 @@ function sbInit(){
    var k=map[r.key];if(!k)return;
    var v=r.value;if(v&&typeof v==="object")v=v.value;
    if(typeof v==="string"&&v.trim()&&!hasHindiText(v))DB.settings[k]=v;});
-  return fetchMySub().then(function(){render(window.scrollY);});
+  return fetchMySub().then(function(){save();render(window.scrollY);});
  }).catch(function(){/* if Supabase is unreachable, the site keeps running on demo data */});}
 function sbEnsureCategory(name){
- var found=null;sbCats.forEach(function(c){if(c.name===name)found=c});
+ var found=null;sbCats.forEach(function(c){if(String(c.name).toLowerCase()===String(name).toLowerCase())found=c});
  if(found)return Promise.resolve(found.id);
+ var maxOrder=0;sbCats.forEach(function(c){if((c.sort_order||0)>maxOrder)maxOrder=c.sort_order});
  return sbReq("/rest/v1/categories",{method:"POST",
   headers:Object.assign(sbHeaders(true,true),{Prefer:"return=representation"}),
-  body:JSON.stringify({name:name,slug:slugify(name),sort_order:sbCats.length+1})})
-  .then(function(rows){var c=rows[0];sbCats.push(c);return c.id});}
+  body:JSON.stringify({name:name,slug:slugify(name),sort_order:maxOrder+1})})
+  .then(function(rows){
+   if(!rows||!rows.length)throw new Error("Category could not be saved — please log in again as admin and retry");
+   var c=rows[0];sbCats.push(c);return c.id});}
+/* ---------- admin category management (Supabase categories table) ---------- */
+function catNameError(name,excludeName){
+ name=String(name||"").trim();
+ if(!name)return "Write a category name";
+ if(/^(all|free|premium|uncategorized)$/i.test(name))
+  return '"'+name+'" is reserved for the filter chips — please choose another category name';
+ var dup=function(c){return String(c.name).toLowerCase()===name.toLowerCase()&&c.name!==excludeName};
+ if(DB.categories.some(dup)||sbCats.some(dup))return "This category already exists";
+ return "";}
+function ensureLocalCategory(name,word){
+ var f=null;
+ DB.categories.forEach(function(c){if(c.name.toLowerCase()===String(name).toLowerCase())f=c});
+ if(!f){
+  var hues=[["#3a3a3a","#0a0a0a"],["#262626","#000000"],["#454545","#141414"],["#2e2e2e","#050505"]];
+  var h=hues[DB.categories.length%hues.length];
+  f={name:name,c1:h[0],c2:h[1],word:String(word||name).toUpperCase()};
+  DB.categories.push(f);}
+ return f;}
+function sbRefreshCats(){
+ return sbReq("/rest/v1/categories?select=*&order=sort_order.asc",{headers:sbHeaders(false)})
+  .then(function(rows){if(Array.isArray(rows))sbCats=rows;return sbCats});}
+function sbAddCategory(name,word){
+ name=String(name||"").trim();
+ return sbRefreshCats().then(function(){
+  var err=catNameError(name);if(err)throw new Error(err);
+  return sbEnsureCategory(name);})
+ .then(function(){ensureLocalCategory(name,word);save();});}
+function sbRenameCategory(oldName,newName){
+ return sbRefreshCats().then(function(){
+  var row=null;sbCats.forEach(function(c){if(c.name===oldName)row=c});
+  if(!row)return "local";
+  return sbReq("/rest/v1/categories?id=eq."+encodeURIComponent(row.id),{method:"PATCH",
+   headers:Object.assign(sbHeaders(true,true),{Prefer:"return=representation"}),
+   body:JSON.stringify({name:newName,slug:slugify(newName)})})
+  .then(function(rows){
+   if(!rows||!rows.length)throw new Error("Rename was not allowed — please log in again as admin and retry");
+   row.name=newName;row.slug=slugify(newName);return "live";});});}
+function sbDeleteCategory(name){
+ return sbRefreshCats().then(function(){
+  var row=null;sbCats.forEach(function(c){if(c.name===name)row=c});
+  if(!row)return "local";
+  var fallback=null;
+  sbCats.forEach(function(c){if(c.id!==row.id&&!fallback)fallback=c});
+  /* Prompts delete nahi honge: pehle unhe is category se alag karo
+     (Uncategorized), tabhi category delete karo — taaki database ka
+     koi cascade rule prompts ko saath na uda de. */
+  return sbReq("/rest/v1/prompts?select=id&category_id=eq."+encodeURIComponent(row.id),
+   {headers:sbHeaders(true)})
+  .then(function(existing){
+   var expected=Array.isArray(existing)?existing.length:0;
+   function move(catId){
+    return sbReq("/rest/v1/prompts?category_id=eq."+encodeURIComponent(row.id),{method:"PATCH",
+     headers:Object.assign(sbHeaders(true,true),{Prefer:"return=representation"}),
+     body:JSON.stringify({category_id:catId})})
+    .then(function(rows){
+     if(expected&&(!rows||rows.length<expected))
+      throw new Error("Prompts could not be moved out of this category");
+     return rows;});}
+   return move(null).then(function(){return "Uncategorized"},function(){
+    if(!fallback)throw new Error("Prompts could not be moved out of this category");
+    return move(fallback.id).then(function(){return fallback.name});});})
+  .then(function(movedTo){
+   return sbReq("/rest/v1/categories?id=eq."+encodeURIComponent(row.id),{method:"DELETE",
+    headers:Object.assign(sbHeaders(true),{Prefer:"return=representation"})})
+   .then(function(rows){
+    if(!rows||!rows.length)
+     throw new Error("Delete was not allowed — please log in again as admin and retry");
+    sbCats=sbCats.filter(function(c){return c.id!==row.id});
+    return movedTo;});});
+ });}
 function sbSavePrompt(data,editing){
  return sbEnsureCategory(data.category).then(function(catId){
   var slug=editing&&editing.slug?editing.slug:slugify(data.title);
@@ -1103,22 +1182,20 @@ function applyChrome(){
   '<a href="'+esc(S().facebook)+'" target="_blank" rel="noopener" aria-label="Facebook">FB</a></div>'+
   '<p class="copy">© 2026 '+esc(S().siteName)+" • Made by MrAarif<br>Free prompts for everyone, premium prompts for members.</p>";
 }
-/* FREE / PREMIUM bade options + category chips — home aur All Prompts dono
-   jagah yahi component, dono filter (type + category) saath kaam karte hain.
-   Selected option dobara dabane se filter hat jata hai (sab dikhta hai). */
-function typeToggleHTML(){
- var base=DB.prompts.filter(function(p){return state.cat==="all"||p.category===state.cat});
- var nf=base.filter(function(p){return p.type==="free"}).length;
- var np=base.filter(function(p){return p.type==="premium"}).length;
- return '<div class="typeopts" role="group" aria-label="Free or Premium filter">'+
-  '<button class="typeopt free'+(state.type==="free"?" on":"")+'" data-type="free" aria-pressed="'+(state.type==="free")+'">🟢 Free <small>'+nf+"</small></button>"+
-  '<button class="typeopt prem'+(state.type==="premium"?" on":"")+'" data-type="premium" aria-pressed="'+(state.type==="premium")+'">🔒 Premium <small>'+np+"</small></button></div>";
-}
+/* Ek hi sliding categories strip — home aur All Prompts dono jagah:
+   All, phir Free aur Premium chips, phir saari categories.
+   Ek time par ek hi chip select hota hai: Free = sirf free prompts,
+   Premium = sirf premium, category = us category ke prompts, All = sab. */
 function catChipsHTML(){
- var base=DB.prompts.filter(function(p){return state.type==="all"||p.type===state.type});
- return '<button class="chip '+(state.cat==="all"?"on":"")+'" data-cat="all">All <small>'+base.length+"</small></button>"+
-  DB.categories.map(function(c){var n=base.filter(function(p){return p.category===c.name}).length;
-   return '<button class="chip '+(state.cat===c.name?"on":"")+'" data-cat="'+esc(c.name)+'">'+esc(c.name)+" <small>"+n+"</small></button>"}).join("");
+ var nf=DB.prompts.filter(function(p){return p.type==="free"}).length;
+ var np=DB.prompts.filter(function(p){return p.type==="premium"}).length;
+ var allOn=state.type==="all"&&state.cat==="all";
+ return '<button class="chip '+(allOn?"on":"")+'" data-cat="all" aria-pressed="'+allOn+'">All <small>'+DB.prompts.length+"</small></button>"+
+  '<button class="chip freechip '+(state.type==="free"?"on":"")+'" data-type="free" aria-pressed="'+(state.type==="free")+'">🟢 Free <small>'+nf+"</small></button>"+
+  '<button class="chip premchip '+(state.type==="premium"?"on":"")+'" data-type="premium" aria-pressed="'+(state.type==="premium")+'">🔒 Premium <small>'+np+"</small></button>"+
+  DB.categories.map(function(c){var n=DB.prompts.filter(function(p){return p.category===c.name}).length;
+   var on=state.type==="all"&&state.cat===c.name;
+   return '<button class="chip '+(on?"on":"")+'" data-cat="'+esc(c.name)+'" aria-pressed="'+on+'">'+esc(c.name)+" <small>"+n+"</small></button>"}).join("");
 }
 function homeHTML(){
  var inCat=function(p){return state.cat==="all"||p.category===state.cat};
@@ -1140,7 +1217,7 @@ function homeHTML(){
   '<div class="loadwrap" style="margin-top:18px"><a class="pillbtn ghost" href="#/prompts" style="display:inline-block">See All Prompts →</a></div>'+
   "</div></section>";
  return '<div class="hero"><div class="marquee" aria-hidden="false"><div class="mtrack">'+strip+"</div></div>"+
- '<div class="wrap homecats">'+typeToggleHTML()+
+ '<div class="wrap homecats">'+
  '<div class="chips" role="group" aria-label="Category filter">'+catChipsHTML()+"</div></div></div>"+
  (state.type==="premium"?"":freeSec)+
  (state.type==="free"?"":premSec);
@@ -1159,7 +1236,6 @@ function browseHTML(){
  return '<div class="wrap"><div class="pagehead"><h1>All <span>Prompts</span></h1><p>'+list.length+" prompts found — search, filter, copy</p></div>"+
  '<div class="searchrow"><div class="searchbox"><span>🔍</span><input id="q" type="search" placeholder="Search prompts... e.g. army, horror, drama" value="'+esc(state.q)+'" aria-label="Search prompts"></div>'+
  '<button class="pillbtn" id="sortBtn">Sort: '+(state.sort==="new"?"Newest":state.sort==="views"?"Most Viewed":"A–Z")+"</button></div>"+
- typeToggleHTML()+
  '<div class="chips" role="group" aria-label="Category filter">'+catChipsHTML()+"</div>"+
  '<div class="prembanner"><div><h3>🔒 Unlock Premium Master Prompts</h3><p>Just '+esc(S().price)+"/month for all premium prompts + new viral prompts every week.</p></div>"+
  '<a class="whitebtn" href="#/join">Join Now</a></div>'+
@@ -1291,13 +1367,16 @@ function adminHTML(){
    '<div id="approvalsList"><p class="hint">⏳ Loading subscription requests...</p></div></div>';
  }else if(adminTab==="categories"){
   head+='<div class="panel" style="margin-bottom:18px"><h2>New <span>Category</span></h2>'+
+   '<p class="hint" style="margin-bottom:14px">Categories added, renamed or deleted here save to Supabase and show on the website &amp; app instantly. Deleting a category does <b>not</b> delete its prompts. While posting a prompt, pick the category from the dropdown in the prompt form — you can also add a new category right there.</p>'+
    '<div class="two"><div><label class="fl">Category Name</label><input class="inp" id="newCat" placeholder="E.g. Comedy Shorts"></div>'+
    '<div><label class="fl">Big Word on Cover</label><input class="inp" id="newCatWord" placeholder="E.g. COMEDY"></div></div>'+
    '<button class="pillbtn" id="addCat" style="margin-top:18px">+ Add Category</button></div>'+
-   DB.categories.map(function(c,i){var n=DB.prompts.filter(function(p){return p.category===c.name}).length;
-    return '<div class="admrow"><div style="flex:1;min-width:180px"><h4>📁 '+esc(c.name)+'</h4><p class="m">'+n+' prompts</p></div>'+
+   (DB.categories.length?DB.categories.map(function(c,i){var n=DB.prompts.filter(function(p){return p.category===c.name}).length;
+    var live=sbCats.some(function(x){return x.name===c.name});
+    return '<div class="admrow"><div style="flex:1;min-width:180px"><h4>📁 '+esc(c.name)+'</h4><p class="m">'+n+' prompts'+(live?' • 🟢 Live on website &amp; app':' • Local only')+'</p></div>'+
      '<div class="acts"><button class="smallbtn" data-rencat="'+i+'">✏️ Rename</button>'+
-     '<button class="smallbtn danger" data-delcat="'+i+'">🗑 Delete</button></div></div>'}).join("");
+     '<button class="smallbtn danger" data-delcat="'+i+'">🗑 Delete</button></div></div>'}).join("")
+    :'<div class="empty"><h3 style="margin-bottom:8px">No categories yet</h3><p>Add your first category above — it will appear in the categories strip instantly.</p></div>');
  }else{
   var s=S();
   head+='<div class="panel"><h2>Website <span>Settings</span></h2>'+
@@ -1334,13 +1413,22 @@ function adminHTML(){
 }
 function openModal(html){$("modal").innerHTML=html;$("modalbg").classList.add("open")}
 function closeModal(){$("modalbg").classList.remove("open")}
+function catOptionsHTML(selected){
+ var has=DB.categories.some(function(c){return c.name===selected});
+ return (has?"":'<option value="" selected>Uncategorized — choose a category</option>')+
+  DB.categories.map(function(c){return '<option value="'+esc(c.name)+'" '+(c.name===selected?"selected":"")+">"+esc(c.name)+"</option>"}).join("");
+}
 function promptForm(p){
  var isNew=!p; p=p||{title:"",category:DB.categories[0]?DB.categories[0].name:"",type:"free",views:"",desc:"",prompt:"",cover:"",refImages:[],video:""};
  openModal('<button class="x" data-close aria-label="Close">✕</button><h3>'+(isNew?"New <span>Prompt</span>":"Edit <span>Prompt</span>")+"</h3>"+
  '<label class="fl">Title *</label><input class="inp" id="fTitle" value="'+esc(p.title)+'" placeholder="Write the prompt title">'+
- '<div class="two"><div><label class="fl">Category</label><select class="inp" id="fCat">'+
-  DB.categories.map(function(c){return '<option '+(c.name===p.category?"selected":"")+">"+esc(c.name)+"</option>"}).join("")+"</select></div>"+
+ '<div class="two"><div><label class="fl">Category *</label><select class="inp" id="fCat">'+
+  catOptionsHTML(p.category)+"</select></div>"+
  '<div><label class="fl">Type</label><select class="inp" id="fType"><option value="free" '+(p.type==="free"?"selected":"")+'>🟢 Free</option><option value="premium" '+(p.type==="premium"?"selected":"")+">🔒 Premium</option></select></div></div>"+
+ '<div class="refrow" id="newCatRow" style="display:none"><input class="inp" id="fNewCat" placeholder="New category name, e.g. Comedy Shorts">'+
+ '<button class="smallbtn" id="fAddCat" type="button">Add</button></div>'+
+ '<button class="smallbtn" id="toggleNewCat" type="button" style="margin-top:10px">+ Add New Category</button>'+
+ '<p class="hint" style="margin-top:8px">Select the category from the dropdown, or add a new one here — it goes live on the website &amp; app instantly. To delete a category, use Admin → Categories tab.</p>'+
  '<div class="two"><div><label class="fl">Views (e.g. 2.4M)</label><input class="inp" id="fViews" value="'+esc(p.views||"")+'"></div>'+
  '<div><label class="fl">Thumbnail Image URL (empty = auto colourful thumbnail)</label><input class="inp" id="fCover" value="'+esc(p.cover||"")+'" placeholder="https://... (a 16:9 image works best)"></div></div>'+
  '<label class="fl">Reference Images (image URLs — shown on the detail page with download buttons)</label><div id="refRows"></div>'+
@@ -1359,9 +1447,32 @@ function promptForm(p){
   $("refRows").appendChild(row);}
  (p.refImages&&p.refImages.length?p.refImages:["",""]).forEach(addRefRow);
  $("addRef").onclick=function(){addRefRow("")};
+ /* post karte time hi nayi category add karo — Supabase me save hoke
+    dropdown me select ho jati hai, form ka baaki data waisa hi rehta hai */
+ $("toggleNewCat").onclick=function(){
+  var row=$("newCatRow"),show=row.style.display==="none";
+  row.style.display=show?"flex":"none";
+  if(show)$("fNewCat").focus();};
+ function addCatFromForm(){
+  var name=$("fNewCat").value.trim();
+  var err=catNameError(name);
+  if(err){toast(err);return}
+  var btn=$("fAddCat");btn.disabled=true;btn.textContent="⏳ Adding...";
+  sbAddCategory(name).then(function(){
+   btn.disabled=false;btn.textContent="Add";
+   $("fCat").innerHTML=catOptionsHTML(name);
+   $("fNewCat").value="";$("newCatRow").style.display="none";
+   toast("📁 Category added live — selected for this prompt");})
+  .catch(function(e){btn.disabled=false;btn.textContent="Add";
+   toast("❌ Category add failed: "+e.message);});}
+ $("fAddCat").onclick=addCatFromForm;
+ $("fNewCat").addEventListener("keydown",function(ev){
+  if(ev.key==="Enter"){ev.preventDefault();addCatFromForm();}});
  $("fSave").onclick=function(){
   var t=$("fTitle").value.trim(), pr=$("fPrompt").value.trim();
-  if(!t||!pr){$("fErr").style.display="block";return}
+  var er0=$("fErr");
+  if(!t||!pr){er0.textContent="Both title and prompt are required.";er0.style.display="block";return}
+  if(!$("fCat").value){er0.textContent="Please select a category from the dropdown — or add a new category above.";er0.style.display="block";return}
   var data={title:t,category:$("fCat").value,type:$("fType").value,views:$("fViews").value.trim(),
    cover:$("fCover").value.trim(),refImages:Array.prototype.map.call(document.querySelectorAll('.refImgInput'),function(x){return x.value.trim()}).filter(Boolean),video:$("fVideo").value.trim(),desc:$("fDesc").value.trim(),prompt:pr,
    updated:new Date().toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})};
@@ -1394,8 +1505,13 @@ function render(keepY){
  var app=$("app");
  if(route===""||route==="home"){app.innerHTML=homeHTML();document.title=S().seoTitle||S().siteName}
  else if(route==="prompts"){
-   if(qs.get("type"))state.type=qs.get("type");
-   if(qs.get("cat"))state.cat=qs.get("cat");
+   if(qs.get("type")||qs.get("cat")){
+    /* strip me ek hi chip select hota hai — type link aaye to category
+       reset, category link aaye to type reset */
+    var qt=qs.get("type");
+    state.type=(qt==="free"||qt==="premium")?qt:"all";
+    state.cat=qs.get("cat")||"all";}
+
    if(qs.get("q"))state.q=qs.get("q");
    app.innerHTML=browseHTML();document.title="All Prompts — "+S().siteName;
    var q=$("q"); if(q){q.addEventListener("input",function(){state.q=q.value;state.browseShown=12;
@@ -1447,12 +1563,13 @@ function bind(){
  var mb=$("moreBrowse");if(mb)mb.onclick=function(){state.browseShown+=12;render(window.scrollY)};
  var sb=$("sortBtn");if(sb)sb.onclick=function(){state.sort=state.sort==="new"?"views":state.sort==="views"?"az":"new";render()};
  document.querySelectorAll("[data-type]").forEach(function(b){b.onclick=function(){
-  var t=b.getAttribute("data-type");
-  state.type=state.type===t?"all":t;
+  /* Free / Premium chip: sirf wahi type, category filter hat jata hai */
+  state.type=b.getAttribute("data-type");state.cat="all";
   state.browseShown=12;state.freeShown=8;state.premShown=8;
   render(window.scrollY);}});
  document.querySelectorAll("[data-cat]").forEach(function(b){b.onclick=function(){
-  state.cat=b.getAttribute("data-cat");
+  /* Category chip (ya All): type filter hat jata hai */
+  state.cat=b.getAttribute("data-cat");state.type="all";
   state.browseShown=12;state.freeShown=8;state.premShown=8;
   render(window.scrollY);}});
  var sbl=document.querySelector("[data-sbload]");
@@ -1579,33 +1696,58 @@ function bind(){
     done("🗑 Prompt deleted (Local Demo mode)");};
    bindModal();
  }});
- var ac=$("addCat");if(ac)ac.onclick=function(){
-   var n=$("newCat").value.trim();if(!n){toast("Write a category name");return}
-   if(DB.categories.some(function(c){return c.name.toLowerCase()===n.toLowerCase()})){toast("This category already exists");return}
-   var hues=[["#3a3a3a","#0a0a0a"],["#262626","#000000"],["#454545","#141414"],["#2e2e2e","#050505"]];
-   var h=hues[DB.categories.length%hues.length];
-   DB.categories.push({name:n,c1:h[0],c2:h[1],word:($("newCatWord").value.trim()||n).toUpperCase()});
-   save();toast("📁 Category added!");render()};
+ var ac=$("addCat");if(ac){ac.onclick=function(){
+   var n=$("newCat").value.trim(),word=$("newCatWord").value.trim();
+   var err=catNameError(n);if(err){toast(err);return}
+   ac.disabled=true;ac.textContent="⏳ Adding to Supabase...";
+   sbAddCategory(n,word).then(function(){
+    toast("📁 Category added live — now in the categories strip");render();})
+   .catch(function(e){ac.disabled=false;ac.textContent="+ Add Category";
+    toast("❌ Category add failed: "+e.message);});};
+  ["newCat","newCatWord"].forEach(function(id){
+   var inp=$(id);if(inp)inp.addEventListener("keydown",function(ev){
+    if(ev.key==="Enter"){ev.preventDefault();ac.onclick();}});});}
  document.querySelectorAll("[data-rencat]").forEach(function(b){b.onclick=function(){
    var i=+b.getAttribute("data-rencat"),old=DB.categories[i].name;
    openModal('<button class="x" data-close aria-label="Close">✕</button><h3>Category <span>Rename</span></h3>'+
     '<label class="fl">New Name</label><input class="inp" id="renCat" value="'+esc(old)+'">'+
     '<button class="pillbtn" id="renSave" style="width:100%;margin-top:20px;padding:14px">Save</button>');
-   $("renSave").onclick=function(){var n=$("renCat").value.trim();if(!n)return;
-    DB.categories[i].name=n;DB.prompts.forEach(function(p){if(p.category===old)p.category=n});
-    save();closeModal();toast("✅ Category renamed");render()};
+   $("renSave").onclick=function(){
+    var n=$("renCat").value.trim();
+    var err=catNameError(n,old);if(err){toast(err);return}
+    if(n===old){closeModal();return}
+    var btn=$("renSave");btn.disabled=true;btn.textContent="⏳ Saving to Supabase...";
+    sbRenameCategory(old,n).then(function(){
+     DB.categories.forEach(function(c){if(c.name===old)c.name=n});
+     DB.prompts.forEach(function(p){if(p.category===old)p.category=n});
+     if(state.cat===old)state.cat=n;
+     save();closeModal();toast("✅ Category renamed live");render();})
+    .catch(function(e){btn.disabled=false;btn.textContent="Save";
+     toast("❌ Rename failed: "+e.message);});};
    bindModal();
  }});
  document.querySelectorAll("[data-delcat]").forEach(function(b){b.onclick=function(){
    var i=+b.getAttribute("data-delcat"),name=DB.categories[i].name;
    var n=DB.prompts.filter(function(p){return p.category===name}).length;
    openModal('<button class="x" data-close aria-label="Close">✕</button><h3>Delete <span>Category</span>?</h3>'+
-    '<p class="hint" style="margin:12px 0 20px">"'+esc(name)+'" category will be removed.'+(n?" Its "+n+" prompts will also be deleted!":"")+"</p>"+
+    '<p class="hint" style="margin:12px 0 20px">"'+esc(name)+'" category will be deleted from the website &amp; app.'+
+    (n?" Its "+n+" prompt"+(n===1?"":"s")+" will <b>not</b> be deleted — they will stay on the website under All / Free / Premium, and you can give them a new category by editing them.":"")+"</p>"+
     '<div style="display:flex;gap:10px"><button class="pillbtn" id="confirmDelCat" style="flex:1">Yes, Delete</button>'+
     '<button class="pillbtn ghost" data-close style="flex:1">Cancel</button></div>');
-   $("confirmDelCat").onclick=function(){DB.categories.splice(i,1);
-    DB.prompts=DB.prompts.filter(function(p){return p.category!==name});
-    save();closeModal();toast("🗑 Category deleted");render()};
+   $("confirmDelCat").onclick=function(){
+    var btn=$("confirmDelCat");btn.disabled=true;btn.textContent="⏳ Deleting...";
+    sbDeleteCategory(name).then(function(movedTo){
+     DB.categories=DB.categories.filter(function(c){return c.name!==name});
+     DB.prompts.forEach(function(p){
+      if(p.category===name)p.category=(movedTo==="local"?"Uncategorized":movedTo);});
+     if(state.cat===name)state.cat="all";
+     save();closeModal();
+     toast(movedTo&&movedTo!=="local"&&movedTo!=="Uncategorized"
+      ?"🗑 Category deleted — its prompts moved to "+movedTo
+      :"🗑 Category deleted — its prompts were not deleted");
+     render();})
+    .catch(function(e){btn.disabled=false;btn.textContent="Yes, Delete";
+     toast("❌ Delete failed: "+e.message);});};
    bindModal();
  }});
  var ss=$("saveSettings");if(ss)ss.onclick=function(){
