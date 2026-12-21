@@ -402,6 +402,14 @@ section.block{padding:clamp(24px,4.5vw,38px) 0 6px;position:relative}
 .formcard h2{font-size:24px;text-align:center}
 .formcard h2 span{background:var(--headGrad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .formcard .sub{text-align:center;color:var(--mut);font-size:14px;margin:8px 0 22px;line-height:1.55}
+/* Login / Create Account: card ke upar koi heading ya text nahi —
+   card screen ke exact centre me rehta hai, bas thoda upar ki taraf,
+   aur neeche footer (MrAarif, tagline, Subscribe on YouTube) waisa
+   hi aata hai. Upar ki khaali jagah screen ki height se hisaab hoti
+   hai taaki chhoti-badi har screen par card centre se thoda upar
+   hi dikhe, header se chipka hua bhi na lage. */
+.loginwrap{display:flex;justify-content:center;padding-top:28px;padding-top:clamp(10px,calc(50dvh - 354px),84px)}
+.loginwrap .formcard{margin:0 auto 4px}
 label.fl{display:block;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:16px 0 7px}
 .inp,select.inp,textarea.inp{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:13px 15px;font-size:16px;outline:0}
 .inp:focus{border-color:var(--purple)}
@@ -1882,7 +1890,11 @@ function detailHTML(p){
    saaf options hain — upar bada "Subscribe to All Premium Only
    ₹199 Lifetime" (payment/UTR flow wahi purana), neeche "Use Coupon Code"
    (sahi code se sirf wahi ek prompt unlock, baaki premium locked).
-   Login na ho to pehle login form; login ke baad user wapas isi
+   Login na ho to pehle sirf Login / Create Account form — uske
+   upar "Join Community / Premium master prompts..." wali heading
+   bilkul nahi, card centre me thoda upar rehta hai aur neeche
+   footer (MrAarif + Subscribe on YouTube) waisa hi rehta hai.
+   Login ke baad user wapas isi
    page par rehta hai (hash me prompt context bana rehta hai).
    Bina prompt context ke coupon input nahi khulta — pehle prompt
    choose karne ko kaha jata hai, taaki galat prompt unlock na ho. */
@@ -1904,14 +1916,14 @@ function joinHTML(ctxId,openCoupon){
  }
  var main="";
  if(!loggedIn){
-  main='<div class="formcard"><h2>Login / <span>Create Account</span></h2><p class="sub">'+
+  main='<div class="loginwrap"><div class="formcard"><h2>Login / <span>Create Account</span></h2><p class="sub">'+
   (ctx?"Log in first — after login you will come back to this page, where you can <b>"+subscribeLabel()+"</b> or <b>Use Coupon Code</b> to unlock only this prompt."
       :"First log in or create your free account. After login, the subscription page with the payment QR will open.")+'</p>'+ctxBox+
   '<label class="fl" for="mEmail">Email</label><input class="inp" id="mEmail" type="email" placeholder="your@email.com" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email">'+
   '<label class="fl" for="mPass">Password</label><input class="inp" id="mPass" type="password" placeholder="••••••••" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">'+
   '<div class="err" id="mErr"></div><div class="ok" id="mOk"></div>'+
   '<button class="pillbtn" id="mLogin" style="width:100%;margin-top:22px;padding:15px">Log In</button>'+
-  '<button class="pillbtn ghost" id="mRegister" style="width:100%;margin-top:12px;padding:15px">Create New Account</button></div>';
+  '<button class="pillbtn ghost" id="mRegister" style="width:100%;margin-top:12px;padding:15px">Create New Account</button></div></div>';
  }else if(isApproved()){
   main='<div class="pricecard"><span class="popbadge">♾️ Lifetime Premium Unlocked</span><h2 class="pop" style="font-size:20px">Premium Lifetime Active</h2>'+
   '<p class="hint" style="margin:16px 0">All premium master prompts are unlocked for your account — for lifetime. No monthly payment, ever.</p>'+ctxBox+
@@ -1974,7 +1986,10 @@ function joinHTML(ctxId,openCoupon){
   main='<div class="unlockwrap">'+subCard+'<div class="ordivider">or</div>'+couponCard+
   '<button class="pillbtn ghost" id="userLogout" style="width:100%;margin-top:22px;padding:14px">Log Out</button></div>';
  }
- var head=ctx?'<div class="pagehead"><h1>Unlock <span>Premium Prompt</span></h1><p>Subscribe once for all prompts — or use a coupon code to unlock only this one prompt</p></div>'
+ /* Login form ke upar kuch bhi nahi — heading sirf login ke baad
+    wale Subscribe/Unlock page par aati hai. */
+ var head=!loggedIn?""
+  :ctx?'<div class="pagehead"><h1>Unlock <span>Premium Prompt</span></h1><p>Subscribe once for all prompts — or use a coupon code to unlock only this one prompt</p></div>'
   :'<div class="pagehead"><h1>Join <span>Community</span></h1><p>Premium master prompts and new viral ideas every week — one lifetime membership, pay once and premium is yours forever</p></div>';
  return '<div class="wrap">'+head+statusBox+main+'</div>';
 }
