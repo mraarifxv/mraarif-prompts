@@ -53,12 +53,40 @@ header{position:sticky;top:10px;z-index:60;padding:0 clamp(10px,2.5vw,20px)}
 .cta:hover{filter:brightness(1.14)}
 .iconbtn{width:44px;height:44px;border-radius:50%;background:var(--card2);color:var(--txt);font-size:17px;display:grid;place-items:center;border:1px solid var(--line);flex:none}
 .burger{display:grid}
+/* top-right account button: theme switch ke bilkul paas.
+   Login na ho to Sign Up / Login, login ho to "Me" profile button. */
+.accountbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:9px 17px;border-radius:999px;background:var(--card2);border:1.5px solid var(--line);color:var(--txt);font-weight:800;font-size:13px;letter-spacing:.02em;white-space:nowrap;flex:none}
+.accountbtn:hover{border-color:#dc2626;color:var(--purple)}
+.accountbtn.signup{border-color:rgba(220,38,38,.75)}
+.accountbtn .acctavatar{position:relative;width:27px;height:27px;border-radius:50%;background:var(--btnGrad);color:#fff;display:grid;place-items:center;font-family:Poppins,Inter,system-ui,sans-serif;font-size:13px;font-weight:800;flex:none}
+.accountbtn .acctdot{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:#22c55e;border:2px solid var(--card)}
+.accountbtn .acctdot.pending{background:#eab308}
+.acctshort{display:none}
 .menu{display:none;max-width:1240px;margin:8px auto 0;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:10px 14px;box-shadow:var(--shadow)}
 .menu.open{display:block}
 .menu a{display:block;padding:14px 10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:14px;border-bottom:1px solid var(--line)}
 .menu a:last-child{border:0;color:var(--purple)}
 @media(min-width:1150px){.navlinks{display:flex}.burger{display:none}}
-@media(max-width:719px){.nav .cta{display:none}}
+/* Get Started sirf badi screen par — chhoti screen par top-right me
+   Sign Up/Me button + theme switch hi rehte hain, title centre me fit */
+@media(max-width:1149px){.nav .cta{display:none}}
+@media(max-width:719px){
+ header{top:8px;padding:0 8px}
+ .nav{padding:7px 8px;gap:6px}
+ .navside{gap:6px}
+ .iconbtn{width:40px;height:40px;min-height:40px;font-size:15px}
+ .logo{font-size:clamp(10.5px,3vw,12px);gap:5px;letter-spacing:-.02em}
+ .logo span{letter-spacing:.02em}
+ .accountbtn{min-height:40px;padding:8px 10px;font-size:11.5px;gap:6px}
+ .accountbtn .acctavatar{width:24px;height:24px;font-size:11.5px}
+ .acctlong{display:none}
+ .acctshort{display:inline}
+}
+@media(max-width:380px){
+ .accountbtn{padding:8px 9px;font-size:11.5px}
+ .iconbtn{width:38px;height:38px;min-height:38px}
+}
+@media(max-width:340px){#logoB{display:none}.logo{font-size:13px}}
 /* ---------- hero ---------- */
 .hero{position:relative;padding:clamp(18px,4vw,34px) 0 6px;overflow:hidden}
 .hero:before{content:"";position:absolute;inset:-40% -20% auto;height:70%;background:radial-gradient(55% 90% at 82% 0%,rgba(220,38,38,.22),transparent 62%),radial-gradient(45% 80% at 8% 8%,rgba(255,255,255,.1),transparent 62%);pointer-events:none}
@@ -325,6 +353,26 @@ footer .wordmark{font-size:clamp(30px,7vw,38px);position:relative;z-index:2}
 .dlbtn{width:100%;margin-top:10px;min-height:48px}
 .refrow{display:flex;gap:8px;align-items:center;margin-top:8px}
 .refrow .inp{flex:1}
+/* ---------- Me / My Account profile ---------- */
+.mewrap{width:min(680px,100%);margin:26px auto 0}
+.profilecard{background:var(--cardSurface);border:1px solid var(--cardBorder);border-radius:28px;padding:clamp(22px,5vw,32px);box-shadow:var(--cardShadow)}
+.profilehead{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.avatarbig{position:relative;width:78px;height:78px;border-radius:50%;background:var(--btnGrad);color:#fff;display:grid;place-items:center;font-family:Poppins,Inter,system-ui,sans-serif;font-size:33px;font-weight:800;flex:none;box-shadow:0 12px 28px rgba(220,38,38,.35)}
+.avatarbig .acctdot{position:absolute;right:3px;bottom:3px;width:16px;height:16px;border-radius:50%;background:#22c55e;border:3px solid var(--card)}
+.avatarbig .acctdot.pending{background:#eab308}
+.profilehead .who{min-width:min(240px,100%);flex:1}
+.profilehead h2{font-size:clamp(20px,5vw,25px);line-height:1.25;overflow-wrap:anywhere}
+.profilehead .who p{color:var(--mut);font-size:14px;margin-top:4px;overflow-wrap:anywhere}
+.tag.admin{background:var(--btnGrad);color:#fff}
+.merows{margin-top:22px}
+.merow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 2px;border-top:1px solid var(--line)}
+.merow .k{color:var(--mut);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;flex:none}
+.merow .v{font-weight:700;text-align:right;overflow-wrap:anywhere;min-width:0}
+.meactions{display:grid;gap:12px;margin-top:24px}
+.meactions .pillbtn{width:100%;padding:15px 18px}
+.meactions .pillbtn.danger{color:#f87171;border:2px solid rgba(220,38,38,.55);background:transparent;box-shadow:none}
+.mequick{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}
+.mequick .smallbtn{flex:1;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.mtrack{animation:none}html{scroll-behavior:auto}.card,.mcard,.cov .play,.cov>img,.cov>svg{transition:none}.card:hover,.card:focus-within,.card:active,.mcard:hover,.mcard:active{transform:none}}
 </style>
 </head>
@@ -341,13 +389,14 @@ footer .wordmark{font-size:clamp(30px,7vw,38px);position:relative;z-index:2}
     <a class="logo" href="#/" aria-label="MrAarif Prompts home"><b id="logoA">MrAarif</b> <span id="logoB">PROMPTS</span></a>
     <div class="navside right">
       <a class="cta" href="#/join">Get Started</a>
+      <a class="accountbtn signup" id="accountBtn" href="#/join" aria-label="Sign up or log in" title="Sign Up / Login"><span class="acctlong">Sign Up / Login</span><span class="acctshort">Sign Up</span></a>
       <button class="iconbtn" id="themeBtn" aria-label="Switch light or dark theme" title="Theme">☀️</button>
     </div>
   </nav>
   <div class="menu" id="menu">
     <a href="#/">Home</a><a href="#/prompts">All Prompts</a><a href="#/prompts?type=free">Free Prompts</a>
     <a href="#/prompts?type=premium">Premium Prompts</a><a href="#/join">Join Community</a>
-    <span class="adminSlot" data-label="Admin Panel"></span><a href="#/join">Get Started →</a>
+    <span class="adminSlot" data-label="Admin Panel"></span><span class="accountSlot" style="display:contents"></span><a href="#/join">Get Started →</a>
   </div>
 </header>
 <main id="app"></main>
@@ -1188,11 +1237,32 @@ function applyChrome(){
  var adm=(typeof isAdmin==="function"&&isAdmin());
  document.querySelectorAll(".adminSlot").forEach(function(el){
   el.innerHTML=adm?'<a href="#/admin">'+el.getAttribute("data-label")+"</a>":"";});
+ /* top-right account button: login na ho to Sign Up / Login (theme
+    switch ke paas), login ho to avatar initial ke saath "Me" button
+    jo profile section (#/me) kholta hai */
+ var loggedIn=!!sbToken(), ab=$("accountBtn");
+ if(ab){
+  if(loggedIn){
+   var ini=esc((sbEmail().charAt(0)||"M").toUpperCase());
+   var dot=isApproved()?'<span class="acctdot" title="Premium unlocked"></span>'
+    :subStatus()==="pending"?'<span class="acctdot pending" title="Approval pending"></span>':"";
+   ab.className="accountbtn me";ab.href="#/me";
+   ab.setAttribute("aria-label","Me — my account and profile");ab.title="Me — My Account";
+   ab.innerHTML='<span class="acctavatar">'+ini+dot+"</span>Me";
+  }else{
+   ab.className="accountbtn signup";ab.href="#/join";
+   ab.setAttribute("aria-label","Sign up or log in");ab.title="Sign Up / Login";
+   ab.innerHTML='<span class="acctlong">Sign Up / Login</span><span class="acctshort">Sign Up</span>';
+  }
+ }
+ document.querySelectorAll(".accountSlot").forEach(function(el){
+  el.innerHTML=loggedIn?'<a href="#/me">👤 Me — My Account</a>'
+   :'<a href="#/join">👤 Sign Up / Login</a>';});
  var md=document.querySelector('meta[name="description"]'); if(md&&S().seoDesc)md.setAttribute("content",S().seoDesc);
  $("footer").innerHTML='<div class="wordmark">'+brandHTML()+"</div>"+
   '<p class="tagline" style="margin-bottom:20px">'+S().tagline+"</p>"+
   '<a class="subbtn" href="'+esc(S().youtube)+'" target="_blank" rel="noopener">▶ Subscribe on YouTube</a>'+
-  '<nav class="footlinks" aria-label="Footer"><a href="#/">Home</a><a href="#/prompts">All Prompts</a><a href="#/prompts?type=free">Free</a><a href="#/prompts?type=premium">Premium</a><a href="#/join">Join</a>'+(adm?'<a href="#/admin">Admin</a>':"")+'</nav>'+
+  '<nav class="footlinks" aria-label="Footer"><a href="#/">Home</a><a href="#/prompts">All Prompts</a><a href="#/prompts?type=free">Free</a><a href="#/prompts?type=premium">Premium</a><a href="#/join">Join</a>'+(loggedIn?'<a href="#/me">Me</a>':'<a href="#/join">Sign Up</a>')+(adm?'<a href="#/admin">Admin</a>':"")+'</nav>'+
   '<div class="socials"><a href="'+esc(S().youtube)+'" target="_blank" rel="noopener" aria-label="YouTube">YT</a>'+
   '<a href="'+esc(S().instagram)+'" target="_blank" rel="noopener" aria-label="Instagram">IG</a>'+
   '<a href="'+esc(S().facebook)+'" target="_blank" rel="noopener" aria-label="Facebook">FB</a></div>'+
@@ -1364,6 +1434,71 @@ function joinHTML(){
  }
  return '<div class="wrap"><div class="pagehead"><h1>Join <span>Community</span></h1><p>Premium master prompts and new viral ideas every week — in one membership</p></div>'+
  statusBox+main+'</div>';
+}
+/* ================= ME / MY ACCOUNT =================
+   Sign up / login ke baad top-right "Me" button se ye profile section
+   khulta hai: email, account type (Free/Premium/Admin), subscription
+   status (pending/approved/rejected/none), premium unlock status,
+   Join/Upgrade ya Admin Panel ka button, aur Logout. */
+var meSubFetching=false;
+function meHTML(){
+ var head='<div class="wrap"><div class="pagehead"><h1>Me — My <span>Account</span></h1>'+
+  '<p>Your profile, membership and premium status — all in one place</p></div>';
+ var quick='<div class="mequick"><a class="smallbtn" href="#/prompts">📋 All Prompts</a>'+
+  '<a class="smallbtn" href="#/prompts?type=free">🟢 Free Prompts</a>'+
+  '<a class="smallbtn" href="#/prompts?type=premium">🔒 Premium Prompts</a></div>';
+ if(!sbToken()){
+  return head+'<div class="mewrap"><div class="profilecard" style="text-align:center">'+
+   '<div class="avatarbig" style="margin:0 auto">👤</div>'+
+   '<h2 class="pop" style="font-size:22px;margin-top:16px">You are not logged in</h2>'+
+   '<p class="hint" style="margin:10px auto 4px;max-width:420px">Create your free account or log in — after that, your profile, subscription status and premium unlock will show right here in the Me section.</p>'+
+   '<div class="meactions"><a class="pillbtn" href="#/join">Sign Up / Login</a>'+
+   '<a class="pillbtn ghost" href="#/prompts?type=free">🟢 Browse Free Prompts</a></div>'+
+   quick+'</div></div></div>';
+ }
+ var email=sbEmail(), adm=isAdmin(), st=subStatus(), approved=isApproved();
+ var loading=!mySubLoaded&&!adm;
+ var ini=esc((email.charAt(0)||"M").toUpperCase());
+ var typeLabel=adm?"Admin Account":approved?"Premium Member":"Free Account";
+ var typeTag=adm?'<span class="tag admin">👑 Admin</span>'
+  :approved?'<span class="tag approved">⭐ Premium</span>'
+  :'<span class="tag free">Free Account</span>';
+ var subLabel=adm?"Admin access — no subscription needed"
+  :loading?"⏳ Checking your subscription..."
+  :st==="approved"?'<span class="tag approved">✅ Approved</span>'
+  :st==="pending"?'<span class="tag pending">⏳ Pending Approval</span>'
+  :st==="rejected"?'<span class="tag rejected">❌ Rejected</span>'
+  :"Not subscribed yet";
+ var premLabel=approved?"🔓 Unlocked — all premium prompts are open for you"
+  :loading?"⏳ Checking..."
+  :st==="pending"?"🔒 Locked — will unlock as soon as the admin approves your payment"
+  :"🔒 Locked — join Premium to unlock";
+ var dot=approved?'<span class="acctdot"></span>'
+  :st==="pending"?'<span class="acctdot pending"></span>':"";
+ var rows='<div class="merow"><span class="k">Email</span><span class="v">'+esc(email)+'</span></div>'+
+  '<div class="merow"><span class="k">Account Type</span><span class="v">'+typeTag+'</span></div>'+
+  '<div class="merow"><span class="k">Subscription</span><span class="v">'+subLabel+'</span></div>'+
+  '<div class="merow"><span class="k">Premium Access</span><span class="v">'+premLabel+'</span></div>';
+ if(mySub&&!adm){
+  if(mySub.utr)rows+='<div class="merow"><span class="k">UTR Submitted</span><span class="v">'+esc(mySub.utr)+'</span></div>';
+  if(mySub.amount!=null)rows+='<div class="merow"><span class="k">Amount</span><span class="v">₹'+esc(mySub.amount)+'</span></div>';
+  if(mySub.created_at)rows+='<div class="merow"><span class="k">Submitted On</span><span class="v">'+
+   esc(new Date(mySub.created_at).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}))+'</span></div>';
+ }
+ if(!approved&&!loading)
+  rows+='<div class="merow"><span class="k">Premium Price</span><span class="v">'+esc(S().price)+' / month</span></div>';
+ var actions="";
+ if(adm)actions+='<a class="pillbtn" href="#/admin">👑 Open Admin Panel</a>';
+ if(approved)actions+='<a class="pillbtn green" href="#/prompts?type=premium">🔓 Browse Premium Prompts</a>';
+ else if(st==="pending")actions+='<a class="pillbtn" href="#/join">⏳ View Subscription Status</a>';
+ else if(!loading)actions+='<a class="pillbtn" href="#/join">⭐ Join / Upgrade to Premium — '+esc(S().price)+'/month</a>';
+ actions+='<button class="pillbtn danger" id="userLogout">Log Out</button>';
+ return head+'<div class="mewrap"><div class="profilecard">'+
+  '<div class="profilehead"><div class="avatarbig">'+ini+dot+'</div>'+
+  '<div class="who"><h2>'+esc(email)+'</h2><p>'+typeLabel+' • '+esc(S().siteName)+'</p></div>'+typeTag+'</div>'+
+  '<div class="merows">'+rows+'</div>'+
+  '<div class="meactions">'+actions+'</div>'+quick+
+  '</div></div></div>';
 }
 </script>
 <script>
@@ -1549,6 +1684,11 @@ function render(keepY){
    else{app.innerHTML='<div class="wrap"><div class="empty" style="margin-top:40px"><h3>Prompt not found 😕</h3><p style="margin:10px 0 18px">This link may be old.</p><a class="pillbtn" href="#/prompts">See All Prompts</a></div></div>'}
  }
  else if(route==="join"){app.innerHTML=joinHTML();document.title="Join Community — "+S().siteName}
+ else if(route==="me"){app.innerHTML=meHTML();document.title="Me — My Account — "+S().siteName;
+   /* profile par subscription status hamesha fresh dikhe */
+   if(sbToken()&&!mySubLoaded&&!meSubFetching){meSubFetching=true;
+    fetchMySub().then(function(){meSubFetching=false;
+     if((location.hash||"").indexOf("#/me")===0)render(window.scrollY);});}}
  else if(route==="admin"){if(isAdmin()){app.innerHTML=adminHTML();document.title="Admin Panel — "+S().siteName}else{location.hash="#/join";return}}
  else{app.innerHTML=homeHTML()}
  /* keepY number ho to wahi scroll position rakho (Load More); hashchange
@@ -1712,7 +1852,11 @@ function bind(){
     return;}
    authBusy(mr,"⏳ Creating account...");
    sbRegister(em,pw).then(function(){return afterAuth(true);}).catch(authError);};}
- var ulo=$("userLogout");if(ulo)ulo.onclick=function(){sbLogout();toast("Logged out");render()};
+ var ulo=$("userLogout");if(ulo)ulo.onclick=function(){
+   var wasMe=(location.hash||"").indexOf("#/me")===0;
+   sbLogout();toast("Logged out");
+   if(wasMe)location.hash="#/"; /* Me se logout = home, header me wapas Sign Up */
+   render()};
  var cu=$("copyUpi");if(cu)cu.onclick=function(){
    var t=($("upiText")||{}).textContent||S().upiId||"";
    function done(){cu.textContent="✅ Copied!";toast("📋 UPI ID copied");setTimeout(function(){cu.textContent="📋 Copy UPI ID"},2000)}
