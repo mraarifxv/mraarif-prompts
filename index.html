@@ -307,6 +307,14 @@ section.block{padding:clamp(24px,4.5vw,38px) 0 6px;position:relative}
 .lockinner h3{font-size:20px;margin:10px 0 6px}
 .lockinner p{color:var(--mut);font-size:14px;line-height:1.55;margin-bottom:18px}
 .lockinner .pillbtn{width:100%}
+/* coupon unlock: locked premium prompt ke neeche alag panel */
+.couponpanel{margin-top:20px;border-color:rgba(239,68,68,.45)}
+.couponrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.couponrow .inp{flex:1 1 200px;text-transform:uppercase;letter-spacing:.08em;font-weight:800;text-align:center}
+.couponrow .pillbtn{flex:1 1 200px;padding:14px 20px}
+.couponcode{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:900;letter-spacing:.08em;font-size:16px;overflow-wrap:anywhere}
+.tag.active{background:rgba(34,197,94,.18);color:var(--mintTxt)}
+.tag.inactive{background:rgba(220,38,38,.18);color:#f87171}
 /* ---------- pricing / forms ---------- */
 .pricecard{width:min(460px,100%);margin:38px auto;background:var(--card);border:2px solid #dc2626;border-radius:30px;padding:clamp(26px,6vw,36px) clamp(20px,5vw,30px);text-align:center;box-shadow:var(--shadow);position:relative}
 .popbadge{position:absolute;top:-15px;left:50%;transform:translateX(-50%);background:var(--btnGrad);color:#fff;font-weight:900;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;padding:8px 18px;border-radius:999px;white-space:nowrap;max-width:92%}
@@ -1060,7 +1068,7 @@ function sbLogin(email,pass){
   if(isAdminEmail(email)&&!isAdmin())
    throw new Error("Admin login succeeded but the session could not be saved on this device. Please try again, or open the site in your browser instead of an in-app view.");
   return sess;});}
-function sbLogout(){sbStoreSession(null);mySub=null;mySubLoaded=false;}
+function sbLogout(){sbStoreSession(null);mySub=null;mySubLoaded=false;myUnlocked={};myUnlocksLoaded=false;}
 function sbUserId(){var s=sbSession();return s?(s.uid||""):""}
 function sbEnsureUid(){
  if(sbUserId()||!sbToken())return Promise.resolve(sbUserId());
@@ -1095,6 +1103,26 @@ function fetchMySub(){
  .catch(function(){mySub=null;mySubLoaded=true;return null;});}
 function subStatus(){return mySub?String(mySub.status||"pending"):"none"}
 function isApproved(){return isAdmin()||subStatus()==="approved"}
+/* Coupon se unlock hue prompts: coupon_redemptions table se user ke
+   account ke saath jude rehte hain — dusre device par login karne par
+   bhi wahi specific prompt unlocked dikhta hai, baaki premium locked.
+   Table abhi na bani ho to chup-chaap khaali state, site normal chalegi. */
+var myUnlocked={},myUnlocksLoaded=false;
+function fetchMyUnlocks(){
+ if(!sbToken()||isAdmin()){myUnlocked={};myUnlocksLoaded=true;return Promise.resolve(myUnlocked);}
+ return sbEnsureUid().then(function(uid){
+  if(!uid)return [];
+  return sbReq("/rest/v1/coupon_redemptions?select=prompt_id&user_id=eq."+encodeURIComponent(uid),{headers:sbHeaders(true)});})
+ .then(function(rows){
+  myUnlocked={};
+  (rows||[]).forEach(function(r){if(r.prompt_id)myUnlocked[r.prompt_id]=true});
+  myUnlocksLoaded=true;return myUnlocked;})
+ .catch(function(){myUnlocked={};myUnlocksLoaded=true;return myUnlocked;});}
+function isCouponUnlocked(p){return !!(p&&p.sbId&&myUnlocked[p.sbId])}
+function isUnlocked(p){return isApproved()||isCouponUnlocked(p)}
+function couponTableMissing(e){
+ var m=String((e&&e.message)||"")+" "+String((e&&e.sbCode)||"");
+ return /coupon/i.test(m)&&/(does not exist|not found|PGRST205|42P01|schema cache|relation)/i.test(m);}
 function priceAmount(){var n=parseInt(String(S().price||"").replace(/[^0-9]/g,""),10);return isNaN(n)?299:n}
 function sbSaveSetting(key,value){
  return sbReq("/rest/v1/settings?on_conflict=key",{method:"POST",
@@ -1135,7 +1163,7 @@ function hasHindiText(t){return /\b(hai|hain|karo|karna|nahi|aur|bhi|mera|meri|t
 function sbMapPrompt(r,catName){
  var p={id:"sb-"+r.id,sbId:r.id,slug:r.slug||slugify(r.title),source:"supabase",
   title:r.title||"",category:catName||"Uncategorized",type:r.prompt_type==="premium"?"premium":"free",
-  views:(r.views==null?"":String(r.views)),desc:r.description||"",
+  desc:r.description||"",
   prompt:r.prompt_text?skillWrap(r.title,catName,r.prompt_type,r.description||"",r.prompt_text):"",
   cover:r.thumbnail_url||"",refImages:Array.isArray(r.reference_images)?r.reference_images.filter(Boolean):[],video:r.reference_video_url||"",
   /* created_at = upload time; Recent chip isi se newest pehle dikhata hai.
@@ -1206,7 +1234,7 @@ function sbInit(){
    var k=map[r.key];if(!k)return;
    var v=r.value;if(v&&typeof v==="object")v=v.value;
    if(typeof v==="string"&&v.trim()&&!hasHindiText(v))DB.settings[k]=v;});
-  return fetchMySub().then(function(){save();render(window.__userScrolled?window.scrollY:0);});
+  return Promise.all([fetchMySub(),fetchMyUnlocks()]).then(function(){save();render(window.__userScrolled?window.scrollY:0);});
  }).catch(function(){
   /* Data na mile to site demo data par chalegi, lekin session refresh
      ho chuka ho sakta hai — header/profile/panel ki halat fresh karne
@@ -1297,12 +1325,11 @@ function sbDeleteCategory(name){
 function sbSavePrompt(data,editing){
  return sbEnsureCategory(data.category).then(function(catId){
   var slug=editing&&editing.slug?editing.slug:slugify(data.title);
-  var viewsNum=parseFloat(String(data.views||"").replace(/[^0-9.]/g,""));
   var row={title:data.title,slug:slug,category_id:catId,prompt_type:data.type,
    description:data.desc||null,thumbnail_url:data.cover||null,
    prompt_text:data.type==="free"?data.prompt:null,
    reference_video_url:data.video||null,reference_images:data.refImages||[],
-   views:isNaN(viewsNum)?0:Math.round(viewsNum),published:true};
+   published:true};
   function postRow(r){
    return sbReq("/rest/v1/prompts?on_conflict=slug",{method:"POST",
     headers:Object.assign(sbHeaders(true,true),{Prefer:"resolution=merge-duplicates,return=representation"}),
@@ -1333,7 +1360,7 @@ function sbDeletePrompt(p){
   .catch(function(){}).then(function(){
    return sbReq("/rest/v1/prompts?id=eq."+p.sbId,{method:"DELETE",headers:sbHeaders(true)});});}
 function sbFetchPremium(p){
- if(!isApproved())return Promise.reject(new Error("Premium is locked. Subscribe and wait for approval to unlock."));
+ if(!isUnlocked(p))return Promise.reject(new Error("Premium is locked. Subscribe and wait for approval, or unlock this prompt with a coupon code."));
  if(p.prompt)return Promise.resolve(p.prompt);
  return sbReq("/rest/v1/premium_bodies?prompt_id=eq."+p.sbId+"&select=prompt_text",{headers:sbHeaders(true)})
   .then(function(rows){
@@ -1341,6 +1368,45 @@ function sbFetchPremium(p){
    p.prompt=skillWrap(p.title,p.category,p.type,p.desc,rows[0].prompt_text);
    return p.prompt;});}
 
+/* Coupon redeem: validation browser me NAHI hoti — Supabase RPC
+   redeem_coupon (SECURITY DEFINER) server par atomically code, prompt
+   match, active/expiry/usage-limit check karke redemption record
+   karta hai aur used_count badhata hai. Normal user ko coupons table
+   ka direct SELECT/INSERT/UPDATE access nahi milta, isliye code
+   enumerate ya bypass nahi ho sakta. RPC abhi na bani ho to saaf
+   "not active yet" error aata hai. */
+function redeemCoupon(p,rawCode){
+ var code=String(rawCode||"").trim().toUpperCase().replace(/\s+/g,"");
+ if(!code)return Promise.reject(new Error("Please enter your coupon code."));
+ if(!sbToken())return Promise.reject(new Error("Please log in first, then enter your coupon code."));
+ if(!p||!p.sbId)return Promise.reject(new Error("This prompt is not in the live library yet, so a coupon cannot unlock it."));
+ if(isCouponUnlocked(p))return Promise.resolve("already");
+ return sbEnsureUid().then(function(uid){
+  if(!uid)throw new Error("Please log in again and retry.");
+  return sbReq("/rest/v1/rpc/redeem_coupon",{method:"POST",
+   headers:sbHeaders(true,true),
+   body:JSON.stringify({p_code:code,p_prompt_id:p.sbId})});})
+ .then(function(res){
+  var status=(res&&typeof res==="object")?(res.status||res.result||""):String(res||"");
+  myUnlocked[p.sbId]=true;
+  return status==="already"?"already":"unlocked";})
+ .catch(function(e){
+  var m=String((e&&e.message)||"")+" "+String((e&&e.sbCode)||"");
+  if(/redeem_coupon/i.test(m)&&/(not found|PGRST202|42883|schema cache|does not exist)/i.test(m))
+   throw new Error("Coupon unlock is not active yet. Please contact the admin.");
+  if(/invalid_coupon|invalid coupon/i.test(m))
+   throw new Error("Invalid coupon code. Please check the code and try again.");
+  if(/wrong_prompt|different prompt/i.test(m))
+   throw new Error("This coupon code is for a different prompt. Please open that prompt and use the code there.");
+  if(/inactive/i.test(m))
+   throw new Error("This coupon code is inactive. Please contact the admin.");
+  if(/expired/i.test(m))
+   throw new Error("This coupon code has expired.");
+  if(/limit/i.test(m))
+   throw new Error("This coupon code has reached its usage limit.");
+  if(/not_authenticated|login|jwt|unauthorized/i.test(m))
+   throw new Error("Please log in first, then enter your coupon code.");
+  throw e;});}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function brandHTML(){var w=((S().siteName||"MrAarif Prompts").trim().split(/\s+/)[0]||"MrAarif");var i=w.slice(1).search(/[A-Z]/);i=i<0?0:i+1;return esc(w.slice(0,i))+"<span>"+esc(w.charAt(i))+"</span>"+esc(w.slice(i+1))}
 function $(id){return document.getElementById(id)}
@@ -1420,19 +1486,21 @@ function coverSVG(p,meet){
   "</svg>";
 }
 function cover(p,play,opt){
- var badge='<span class="badge '+(p.type==="free"?"free":"prem")+'">'+(p.type==="free"?"Free":"🔒 Premium")+"</span>";
+ var badge=p.type==="free"?'<span class="badge free">Free</span>'
+  :isCouponUnlocked(p)?'<span class="badge free">🔓 Unlocked</span>'
+  :'<span class="badge prem">🔒 Premium</span>';
  var img=p.cover?'<img src="'+esc(p.cover)+'" alt="'+esc(p.title)+' — thumbnail" loading="lazy"'+(opt==="meet"?' style="object-fit:contain;background:#000"':"")+' onerror="this.remove()">':"";
  return '<div class="cov"'+(opt==="noopen"?"":' data-open="'+p.id+'"')+' role="img" aria-label="'+esc(p.title)+' thumbnail">'+coverSVG(p,opt==="meet")+img+badge+"</div>";
 }
 function cardHTML(p){
- var free=p.type==="free";
+ var free=p.type==="free", unlocked=!free&&isUnlocked(p);
  return '<article class="card">'+cover(p,true)+'<div class="cardbody">'+
- '<div class="cardtop"><span class="catpill">'+esc(p.category)+'</span><span class="status '+(free?"free":"prem")+'">'+(free?"● Free":"● Premium")+"</span></div>"+
+ '<div class="cardtop"><span class="catpill">'+esc(p.category)+'</span><span class="status '+(free||unlocked?"free":"prem")+'">'+(free?"● Free":unlocked?"● Unlocked":"● Premium")+"</span></div>"+
  '<h3 data-open="'+p.id+'">'+esc(p.title)+"</h3>"+
  (p.desc?'<p class="desc">'+esc(p.desc)+"</p>":"")+
- '<p class="meta"><span>📄 Skill File</span>'+(p.views?"<span>👁 "+esc(p.views)+" views</span>":"")+(p.updated?"<span>🗓 "+esc(p.updated)+"</span>":"")+"</p>"+
+ '<p class="meta"><span>📄 Skill File</span>'+(p.updated?"<span>🗓 "+esc(p.updated)+"</span>":"")+"</p>"+
  '<div class="sp"></div>'+
- '<button class="fullbtn '+(free?"green":"red")+'" '+((free||isApproved())?'data-open="'+p.id+'"':'data-join="1"')+'>'+(free?"Get Free Access":(isApproved()?"🔓 Open Premium":"🔒 Join to Unlock"))+"</button>"+
+ '<button class="fullbtn '+(free||unlocked?"green":"red")+'" '+((free||unlocked)?'data-open="'+p.id+'"':'data-join="1"')+'>'+(free?"Get Free Access":(unlocked?"🔓 Open Premium":"🔒 Join to Unlock"))+"</button>"+
  "</div></article>";
 }
 function bcardHTML(p){return cardHTML(p)}
@@ -1565,9 +1633,8 @@ function filtered(){
  if(state.q){var q=state.q.toLowerCase();list=list.filter(function(p){return(p.title+" "+p.category+" "+p.desc).toLowerCase().indexOf(q)>-1})}
  /* Default har list me latest pehle, old baad me (created_at desc) —
     Free, Premium, category aur Recent sab par. Sort button se user
-    chahe to views/A-Z kar sakta hai. */
+    chahe to A-Z kar sakta hai. */
  if(state.type==="recent"||state.sort==="new")list.sort(function(a,b){return promptTime(b)-promptTime(a)});
- else if(state.sort==="views")list.sort(function(a,b){return (parseFloat(b.views)||0)-(parseFloat(a.views)||0)});
  else if(state.sort==="az")list.sort(function(a,b){return a.title.localeCompare(b.title)});
  return list;
 }
@@ -1597,7 +1664,7 @@ function browseHTML(){
  '<div class="searchrow"><div class="searchbox"><span>🔍</span><input id="q" type="search" placeholder="Search prompts... e.g. army, horror, drama" value="'+esc(state.q)+'" aria-label="Search prompts"></div>'+
  /* Recent me order hamesha newest pehle fixed hai, isliye wahan
     Sort button nahi dikhate. */
- (isRecent?"":'<button class="pillbtn" id="sortBtn">Sort: '+(state.sort==="new"?"Newest":state.sort==="views"?"Most Viewed":"A–Z")+"</button>")+"</div>"+
+ (isRecent?"":'<button class="pillbtn" id="sortBtn">Sort: '+(state.sort==="new"?"Newest":"A–Z")+"</button>")+"</div>"+
  '<div class="chips" role="group" aria-label="Category filter">'+catChipsHTML()+"</div>"+
  (isAdmin()?"":'<div class="prembanner"><div><h3>🔒 Unlock Premium Master Prompts</h3><p>Just '+esc(S().price)+"/month for all premium prompts + new viral prompts every week.</p></div>"+
  '<a class="whitebtn" href="#/join">Join Now</a></div>')+
@@ -1637,11 +1704,27 @@ function refVideoHTML(p){
  var id=youtubeId(p.video);if(!id)return "";
  return '<div class="panel refvideo"><h2>🎬 Reference <span>Video</span></h2>'+
   '<div class="refvideo-frame"><iframe src="https://www.youtube-nocookie.com/embed/'+id+'?rel=0&playsinline=1" title="Reference video — '+esc(p.title)+'" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div></div>';}
+/* Locked premium prompt par coupon section: login hai to code daalo,
+   login nahi hai to pehle login karwao (login ke baad wapas isi
+   prompt par aayega). Sahi code = sirf yehi prompt unlock. */
+function couponSectionHTML(p){
+ if(p.type!=="premium"||isUnlocked(p))return "";
+ var inner;
+ if(!sbToken()){
+  inner='<p class="hint" style="margin-top:8px">Log in first, then enter your coupon code here — this specific prompt will unlock for your account. All other premium prompts stay locked.</p>'+
+   '<div class="couponrow"><button type="button" class="pillbtn" data-coupon-login="'+p.id+'">Member Login / Create Account</button></div>';
+ }else{
+  inner='<p class="hint" style="margin-top:8px">Enter your coupon code to unlock <b>this specific prompt</b> for your account ('+esc(sbEmail())+'). All other premium prompts stay locked.</p>'+
+   '<div class="couponrow"><input class="inp" id="couponInput" type="text" placeholder="ENTER COUPON CODE" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Coupon code">'+
+   '<button type="button" class="pillbtn green" id="couponBtn">🎟️ Unlock with Coupon</button></div>'+
+   '<div class="err" id="couponErr"></div><div class="ok" id="couponOk"></div>';
+ }
+ return '<div class="panel couponpanel"><h2>🎟️ Have a <span>Coupon Code?</span></h2>'+inner+"</div>";}
 function detailHTML(p){
  detailPrompt=p;
  var rel=DB.prompts.filter(function(x){return x.category===p.category&&x.id!==p.id}).slice(0,2);
  var body;
- if(p.type==="free"||(isApproved()&&(p.prompt||p.source==="supabase"))){
+ if(p.type==="free"||(isUnlocked(p)&&(p.prompt||p.source==="supabase"))){
   /* Download strip sirf unlocked prompt par hai — free par hamesha,
      premium par sirf approved/admin ko. Locked premium wale branch
      me ye button banta hi nahi. */
@@ -1659,17 +1742,17 @@ function detailHTML(p){
      :subStatus()==="rejected"?"❌ Your last payment request was rejected. Please check your UTR and submit again from the subscription page."
      :sbToken()?"You are logged in, but premium is not unlocked yet. Subscribe for just "+esc(S().price)+"/month, pay by UPI and submit your UTR — after admin approval, all premium skill files unlock."
      :"Log in or create an account, then subscribe for just "+esc(S().price)+"/month to unlock the complete master skill file.")+"</p>"+
-   '<a class="pillbtn" href="#/join" style="display:inline-block">'+(subStatus()==="pending"?"⏳ Approval Pending — View Status":sbToken()?"🔒 Subscribe to Unlock":"Member Login / Join")+"</a>"+'</div></div></div></div>';
+   '<a class="pillbtn" href="#/join" style="display:inline-block">'+(subStatus()==="pending"?"⏳ Approval Pending — View Status":sbToken()?"🔒 Subscribe to Unlock":"Member Login / Join")+"</a>"+'</div></div></div></div>'+couponSectionHTML(p);
  }
  /* Andar thumbnail/cover kabhi nahi: side card sirf tab banta hai jab
     admin ne alag reference image(s) add ki hon (ya doc link ho). */
  var refHTML=refImagesHTML(p);
- var docLink=(p.doc&&isApproved())?'<a class="pillbtn" style="display:block;text-align:center;margin-top:12px" href="'+esc(p.doc)+'" target="_blank" rel="noopener">📄 Open Original Prompt Doc</a>':"";
+ var docLink=(p.doc&&isUnlocked(p))?'<a class="pillbtn" style="display:block;text-align:center;margin-top:12px" href="'+esc(p.doc)+'" target="_blank" rel="noopener">📄 Open Original Prompt Doc</a>':"";
  var side=refHTML?'<div class="videocard"><h2 class="pop" style="font-size:16px;margin-bottom:12px">🖼 Reference Images</h2>'+refHTML+docLink+"</div>"
   :(docLink?'<div class="videocard">'+docLink+"</div>":"");
  return '<div class="detailhero"><div class="wrap"><button class="backpill" onclick="history.back()">← Back</button>'+
  "<h1>"+esc(p.title)+"</h1>"+'<div class="metapills"><span>📁 '+esc(p.category)+"</span><span>🗓 Updated: "+esc(p.updated||"—")+"</span>"+
- "<span>📄 SKILL FILE</span><span>"+(p.type==="free"?"🟢 FREE":"🔒 PREMIUM")+"</span>"+(p.views?"<span>👁 "+esc(p.views)+" views</span>":"")+"</div></div></div>"+
+ "<span>📄 SKILL FILE</span><span>"+(p.type==="free"?"🟢 FREE":isCouponUnlocked(p)?"🔓 UNLOCKED WITH COUPON":"🔒 PREMIUM")+"</span>"+"</div></div></div>"+
  '<div class="wrap"><div class="detailgrid'+(side?"":" solo")+'">'+side+
  /* Reference Video hamesha prompt copy section ke neeche, usi column me */
  "<div>"+body+refVideoHTML(p)+"</div></div>"+
@@ -1767,6 +1850,7 @@ function meHTML(){
   :st==="rejected"?'<span class="tag rejected">❌ Rejected</span>'
   :"Not subscribed yet";
  var premLabel=approved?"🔓 Unlocked — all premium prompts are open for you"
+  :Object.keys(myUnlocked).length?"🔒 Premium locked — 🎟️ "+Object.keys(myUnlocked).length+" prompt"+(Object.keys(myUnlocked).length===1?"":"s")+" unlocked with coupon"
   :loading?"⏳ Checking..."
   :st==="pending"?"🔒 Locked — will unlock as soon as the admin approves your payment"
   :"🔒 Locked — join Premium to unlock";
@@ -1782,6 +1866,9 @@ function meHTML(){
   if(mySub.created_at)rows+='<div class="merow"><span class="k">Submitted On</span><span class="v">'+
    esc(new Date(mySub.created_at).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}))+'</span></div>';
  }
+ var couponCount=Object.keys(myUnlocked).length;
+ if(couponCount&&!adm)
+  rows+='<div class="merow"><span class="k">Coupon Unlocks</span><span class="v">🎟️ '+couponCount+' premium prompt'+(couponCount===1?"":"s")+' unlocked with coupon</span></div>';
  if(!approved&&!loading)
   rows+='<div class="merow"><span class="k">Premium Price</span><span class="v">'+esc(S().price)+' / month</span></div>';
  var actions="";
@@ -1808,13 +1895,13 @@ function adminHTML(){
  var head='<div class="wrap"><div class="adminbar"><h1>Admin <span>Panel</span></h1>'+
   '<a class="smallbtn" href="#/">👀 View Website</a><button class="smallbtn danger" id="aLogout">Logout</button></div>'+
   '<div class="panel" style="margin-bottom:18px;border-color:rgba(34,197,94,.65)"><h2>🟢 Supabase <span>Live Mode</span></h2><p class="hint">Login: <b>'+esc(sbEmail())+'</b> — prompt add/edit/delete goes straight to Supabase and is instantly visible to all visitors and app users. Premium prompt text stays safe in premium_bodies. Social links and payment settings also save to Supabase; other settings are saved on this device.</p><button class="smallbtn danger" id="sbLogoutBtn" style="margin-top:12px">Supabase Logout</button></div>'+
-  '<div class="tabs">'+[["prompts","📋 Prompts ("+DB.prompts.length+")"],["approvals","📥 Subscription Approvals"],["categories","📁 Categories"],["settings","⚙️ Settings & SEO"]].map(function(t){
+  '<div class="tabs">'+[["prompts","📋 Prompts ("+DB.prompts.length+")"],["approvals","📥 Subscription Approvals"],["coupons","🎟️ Coupons"],["categories","📁 Categories"],["settings","⚙️ Settings & SEO"]].map(function(t){
    return '<button class="chip '+(adminTab===t[0]?"on":"")+'" data-tab="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
  if(adminTab==="prompts"){
   head+='<button class="pillbtn" id="addPrompt" style="margin-bottom:18px">+ Add New Prompt</button>'+
    DB.prompts.map(function(p){
     return '<div class="admrow"><div class="thumb">'+cover(p,false,"noopen")+'</div><div style="flex:1;min-width:180px"><h4>'+esc(p.title)+'</h4>'+
-     '<p class="m">📁 '+esc(p.category)+" • 👁 "+esc(p.views||"—")+' &nbsp;<span class="tag '+(p.type==="free"?"free":"prem")+'">'+p.type+"</span></p></div>"+
+     '<p class="m">📁 '+esc(p.category)+' &nbsp;<span class="tag '+(p.type==="free"?"free":"prem")+'">'+p.type+"</span></p></div>"+
      '<div class="acts"><button class="smallbtn" data-edit="'+p.id+'">✏️ Edit</button>'+
      '<button class="smallbtn danger" data-del="'+p.id+'">🗑 Delete</button></div></div>';
    }).join("");
@@ -1822,6 +1909,23 @@ function adminHTML(){
   head+='<div class="panel"><h2>Subscription <span>Approvals</span></h2>'+
    '<p class="hint" style="margin-bottom:16px">Users who paid by UPI and submitted their UTR. Approve to unlock premium for that user, or reject if the payment is not found.</p>'+
    '<div id="approvalsList"><p class="hint">⏳ Loading subscription requests...</p></div></div>';
+ }else if(adminTab==="coupons"){
+  var premPrompts=DB.prompts.filter(function(x){return x.type==="premium"&&x.sbId});
+  head+='<div class="panel" style="margin-bottom:18px"><h2>Create <span>Coupon</span></h2>'+
+   '<p class="hint" style="margin-bottom:6px">A coupon unlocks <b>one specific premium prompt</b> for the logged-in user who redeems it. All other premium prompts stay locked for that user. Share the code with whoever you want — each user can redeem it once for that prompt.</p>'+
+   '<div class="two"><div><label class="fl" for="cpCode">Coupon Code</label><div class="refrow" style="margin-top:0"><input class="inp" id="cpCode" type="text" placeholder="E.g. FREE50" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" style="text-transform:uppercase;font-weight:800;letter-spacing:.06em">'+
+   '<button class="smallbtn" id="cpGenerate" type="button">🎲 Generate</button></div></div>'+
+   '<div><label class="fl" for="cpPrompt">Premium Prompt (this coupon unlocks only this one)</label><select class="inp" id="cpPrompt">'+
+   (premPrompts.length?premPrompts.map(function(x){return '<option value="'+esc(x.sbId)+'">'+esc(x.title)+"</option>"}).join("")
+    :'<option value="">No premium prompts in the live library yet</option>')+"</select></div></div>"+
+   '<div class="two"><div><label class="fl" for="cpMax">Max Uses (kitne user use kar sakte hain)</label><input class="inp" id="cpMax" type="number" min="1" step="1" inputmode="numeric" placeholder="Empty = unlimited"></div>'+
+   '<div><label class="fl" for="cpExpiry">Expiry Date (optional)</label><input class="inp" id="cpExpiry" type="date"></div></div>'+
+   '<div class="two"><div><label class="fl" for="cpActive">Status</label><select class="inp" id="cpActive"><option value="true" selected>🟢 Active — users can redeem</option><option value="false">🔴 Inactive — code will not work</option></select></div></div>'+
+   '<div class="err" id="cpErr"></div><div class="ok" id="cpOk"></div>'+
+   '<button class="pillbtn" id="cpCreate" style="margin-top:20px;padding:15px 34px">🎟️ Create Coupon</button></div>'+
+   '<div class="panel"><h2>All <span>Coupons</span></h2>'+
+   '<p class="hint" style="margin-bottom:16px">Used count shows how many users have unlocked a prompt with each code.</p>'+
+   '<div id="couponsList"><p class="hint">⏳ Loading coupons...</p></div></div>';
  }else if(adminTab==="categories"){
   head+='<div class="panel" style="margin-bottom:18px"><h2>New <span>Category</span></h2>'+
    '<p class="hint" style="margin-bottom:14px">Categories added, renamed or deleted here save to Supabase and show on the website &amp; app instantly. Deleting a category does <b>not</b> delete its prompts. While posting a prompt, pick the category from the dropdown in the prompt form — you can also add a new category right there.</p>'+
@@ -1876,7 +1980,7 @@ function catOptionsHTML(selected){
   DB.categories.map(function(c){return '<option value="'+esc(c.name)+'" '+(c.name===selected?"selected":"")+">"+esc(c.name)+"</option>"}).join("");
 }
 function promptForm(p){
- var isNew=!p; p=p||{title:"",category:DB.categories[0]?DB.categories[0].name:"",type:"free",views:"",desc:"",prompt:"",cover:"",refImages:[],video:""};
+ var isNew=!p; p=p||{title:"",category:DB.categories[0]?DB.categories[0].name:"",type:"free",desc:"",prompt:"",cover:"",refImages:[],video:""};
  openModal('<button class="x" data-close aria-label="Close">✕</button><h3>'+(isNew?"New <span>Prompt</span>":"Edit <span>Prompt</span>")+"</h3>"+
  '<label class="fl">Title *</label><input class="inp" id="fTitle" value="'+esc(p.title)+'" placeholder="Write the prompt title">'+
  '<div class="two"><div><label class="fl">Category *</label><select class="inp" id="fCat">'+
@@ -1886,8 +1990,7 @@ function promptForm(p){
  '<button class="smallbtn" id="fAddCat" type="button">Add</button></div>'+
  '<button class="smallbtn" id="toggleNewCat" type="button" style="margin-top:10px">+ Add New Category</button>'+
  '<p class="hint" style="margin-top:8px">Select the category from the dropdown, or add a new one here — it goes live on the website &amp; app instantly. To delete a category, use Admin → Categories tab.</p>'+
- '<div class="two"><div><label class="fl">Views (e.g. 2.4M)</label><input class="inp" id="fViews" value="'+esc(p.views||"")+'"></div>'+
- '<div><label class="fl">Thumbnail Image URL (shown only on the card outside — empty = auto colourful thumbnail)</label><input class="inp" id="fCover" value="'+esc(p.cover||"")+'" placeholder="https://... (a 16:9 image works best)"></div></div>'+
+ '<label class="fl">Thumbnail Image URL (shown only on the card outside — empty = auto colourful thumbnail)</label><input class="inp" id="fCover" value="'+esc(p.cover||"")+'" placeholder="https://... (a 16:9 image works best)">'+
  '<label class="fl">Reference Images (separate image URLs — shown inside the prompt page, users can download these)</label><div id="refRows"></div>'+
  '<button class="smallbtn" id="addRef" type="button" style="margin-top:10px">+ Add Reference Image</button>'+
  '<label class="fl" for="fVideo">Reference Video (YouTube Link)</label><input class="inp" id="fVideo" type="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" value="'+esc(p.video||"")+'" placeholder="https://www.youtube.com/watch?v=... or https://youtube.com/shorts/...">'+
@@ -1933,7 +2036,7 @@ function promptForm(p){
   if(!$("fCat").value){er0.textContent="Please select a category from the dropdown — or add a new category above.";er0.style.display="block";return}
   var vid=$("fVideo").value.trim();
   if(vid&&!youtubeId(vid)){er0.textContent="Reference Video me sahi YouTube link daalo (watch / youtu.be / Shorts) — ya field khaali chhod do.";er0.style.display="block";$("fVideo").focus();return}
-  var data={title:t,category:$("fCat").value,type:$("fType").value,views:$("fViews").value.trim(),
+  var data={title:t,category:$("fCat").value,type:$("fType").value,
    cover:$("fCover").value.trim(),refImages:Array.prototype.map.call(document.querySelectorAll('.refImgInput'),function(x){return x.value.trim()}).filter(Boolean),video:$("fVideo").value.trim(),desc:$("fDesc").value.trim(),prompt:pr,
    updated:new Date().toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})};
   var editing=null;DB.prompts.forEach(function(x){if(x.id===editingId)editing=x});
@@ -2196,7 +2299,7 @@ function bind(){
  var mb=$("moreBrowse");if(mb)mb.onclick=function(){state.browseShown+=12;render(window.scrollY)};
  var mbf=$("moreBrowseFree");if(mbf)mbf.onclick=function(){state.browseFreeShown+=12;render(window.scrollY)};
  var mbp=$("moreBrowsePrem");if(mbp)mbp.onclick=function(){state.browsePremShown+=12;render(window.scrollY)};
- var sb=$("sortBtn");if(sb)sb.onclick=function(){state.sort=state.sort==="new"?"views":state.sort==="views"?"az":"new";render(window.scrollY)};
+ var sb=$("sortBtn");if(sb)sb.onclick=function(){state.sort=state.sort==="new"?"az":"new";render(window.scrollY)};
  document.querySelectorAll("[data-type]").forEach(function(b){b.onclick=function(){
   /* Home chip: wahi ek home list filter hoti hai (default Recent).
      All Prompts chip: Free = sirf free, Recent = latest uploaded
@@ -2261,7 +2364,15 @@ function bind(){
    location.hash="#/admin";
    render();
    return Promise.resolve();}
-  return fetchMySub().then(function(){
+  return Promise.all([fetchMySub(),fetchMyUnlocks()]).then(function(){
+   /* Coupon ke liye login karwaya tha to wapas usi prompt par bhejo,
+      taaki user turant apna coupon code daal sake. */
+   var back="";
+   try{back=localStorage.getItem("mraarif_coupon_return")||"";localStorage.removeItem("mraarif_coupon_return")}catch(e){}
+   if(back){
+    toast("✅ Logged in — now enter your coupon code to unlock this prompt.");
+    location.hash="#/prompt/"+back;
+    render();return;}
    toast(isNew?"✅ Account created — you are logged in. Complete your subscription below."
     :isApproved()?"🔓 Welcome back! Premium is unlocked.":"✅ Logged in — complete your subscription below.");
    if(isApproved())location.hash="#/prompts?type=premium";
@@ -2343,6 +2454,137 @@ function bind(){
    al.querySelectorAll("[data-approve]").forEach(function(b){b.onclick=function(){act(b.getAttribute("data-approve"),"approved",b)}});
    al.querySelectorAll("[data-reject]").forEach(function(b){b.onclick=function(){act(b.getAttribute("data-reject"),"rejected",b)}});
   }).catch(function(e){al.innerHTML='<p class="hint">❌ Could not load subscription requests. ('+esc(e.message)+')</p>';});}
+ /* coupon unlock on locked premium detail */
+ document.querySelectorAll("[data-coupon-login]").forEach(function(b){b.onclick=function(){
+  try{localStorage.setItem("mraarif_coupon_return",b.getAttribute("data-coupon-login"))}catch(e){}
+  toast("Log in first — then enter your coupon code on this prompt");
+  location.hash="#/join";}});
+ var cbtn=$("couponBtn");
+ if(cbtn)cbtn.onclick=function(){
+  var inp=$("couponInput"),er=$("couponErr"),ok=$("couponOk");
+  if(er)er.style.display="none";if(ok)ok.style.display="none";
+  var code=inp?inp.value.trim():"";
+  if(!code){if(er){er.style.display="block";er.textContent="Please enter your coupon code."}return}
+  cbtn.disabled=true;cbtn.textContent="⏳ Checking coupon...";
+  redeemCoupon(detailPrompt,code).then(function(how){
+   toast(how==="already"?"🔓 This prompt is already unlocked for your account":"🎉 Coupon applied — this prompt is unlocked for your account!");
+   render(window.scrollY);})
+  .catch(function(e){
+   cbtn.disabled=false;cbtn.textContent="🎟️ Unlock with Coupon";
+   if(er){er.style.display="block";er.textContent="❌ "+e.message}
+   else toast("❌ "+e.message);});};
+ var cinp=$("couponInput");
+ if(cinp)cinp.addEventListener("keydown",function(ev){
+  if(ev.key==="Enter"){ev.preventDefault();if(cbtn)cbtn.onclick();}});
+ /* admin coupons */
+ var cpGen=$("cpGenerate");
+ if(cpGen)cpGen.onclick=function(){
+  var chars="ABCDEFGHJKMNPQRSTUVWXYZ23456789",out="MRA-";
+  try{
+   var buf=new Uint32Array(6);crypto.getRandomValues(buf);
+   for(var i=0;i<6;i++)out+=chars[buf[i]%chars.length];
+  }catch(e){for(var j=0;j<6;j++)out+=chars[Math.floor(Math.random()*chars.length)];}
+  $("cpCode").value=out;$("cpCode").focus();};
+ var cpCreate=$("cpCreate");
+ if(cpCreate)cpCreate.onclick=function(){
+  var er=$("cpErr"),ok=$("cpOk");er.style.display="none";ok.style.display="none";
+  function fail(m){er.style.display="block";er.textContent="❌ "+m;}
+  var code=$("cpCode").value.trim().toUpperCase().replace(/\s+/g,"");
+  var promptId=$("cpPrompt").value;
+  var maxRaw=$("cpMax").value.trim();
+  var expiry=$("cpExpiry").value;
+  if(!/^[A-Z0-9][A-Z0-9_-]{2,39}$/.test(code))
+   return fail("Coupon code must be 3-40 characters — letters, numbers, - or _ (e.g. FREE50).");
+  if(!promptId)return fail("Please select the premium prompt this coupon will unlock.");
+  var maxUses=null;
+  if(maxRaw!==""){
+   maxUses=parseInt(maxRaw,10);
+   if(isNaN(maxUses)||maxUses<1)return fail("Max uses must be a number of 1 or more — or leave it empty for unlimited.");
+  }
+  var expiresAt=null;
+  if(expiry){
+   var d=new Date(expiry+"T23:59:59");
+   if(isNaN(d.getTime()))return fail("Please pick a valid expiry date.");
+   expiresAt=d.toISOString();
+  }
+  cpCreate.disabled=true;cpCreate.textContent="⏳ Creating coupon...";
+  sbReq("/rest/v1/coupons",{method:"POST",
+   headers:Object.assign(sbHeaders(true,true),{Prefer:"return=representation"}),
+   body:JSON.stringify({code:code,prompt_id:promptId,max_uses:maxUses,used_count:0,
+    active:$("cpActive").value==="true",expires_at:expiresAt})})
+  .then(function(){
+   toast("🎟️ Coupon created: "+code);
+   render(window.scrollY);})
+  .catch(function(e){
+   cpCreate.disabled=false;cpCreate.textContent="🎟️ Create Coupon";
+   if(e&&e.sbCode==="23505")fail("This coupon code already exists — please choose a different code.");
+   else if(couponTableMissing(e))fail("Coupon system is not active yet — the coupons table needs to be created in Supabase first.");
+   else fail("Could not create coupon. ("+e.message+")");});};
+ var cl=$("couponsList");
+ if(cl&&isAdmin()){
+  Promise.all([
+   sbReq("/rest/v1/coupons?select=*&order=created_at.desc",{headers:sbHeaders(true)}),
+   sbReq("/rest/v1/coupon_redemptions?select=coupon_id",{headers:sbHeaders(true)}).catch(function(){return null})
+  ]).then(function(res){
+   var rows=res[0]||[],reds=res[1];
+   var counts=null;
+   if(Array.isArray(reds)){counts={};reds.forEach(function(r){counts[r.coupon_id]=(counts[r.coupon_id]||0)+1});}
+   if(!rows.length){cl.innerHTML='<p class="hint">No coupons yet. Create your first coupon above — pick a premium prompt, set a code, and share it.</p>';return}
+   cl.innerHTML=rows.map(function(c){
+    var title="Prompt removed / not in list";
+    DB.prompts.forEach(function(x){if(x.sbId&&String(x.sbId)===String(c.prompt_id))title=x.title});
+    var used=counts?Math.max(Number(c.used_count||0),counts[c.id]||0):Number(c.used_count||0);
+    var expired=c.expires_at&&new Date(c.expires_at).getTime()<=Date.now();
+    var full=c.max_uses!=null&&used>=Number(c.max_uses);
+    var st=c.active===false?'<span class="tag inactive">Inactive</span>'
+     :expired?'<span class="tag rejected">Expired</span>'
+     :full?'<span class="tag pending">Limit Full</span>'
+     :'<span class="tag active">Active</span>';
+    var exp=c.expires_at?new Date(c.expires_at).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):"No expiry";
+    var made=c.created_at?new Date(c.created_at).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):"—";
+    return '<div class="admrow"><div style="flex:1;min-width:210px"><h4 class="couponcode">🎟️ '+esc(c.code)+'</h4>'+
+     '<p class="m">🔓 Unlocks: <b>'+esc(title)+'</b></p>'+
+     '<p class="m">Used: <b>'+used+" / "+(c.max_uses==null?"∞ unlimited":esc(c.max_uses))+'</b> • Expiry: '+esc(exp)+' • Created: '+esc(made)+' &nbsp;'+st+"</p></div>"+
+     '<div class="acts"><button class="smallbtn" data-cpcopy="'+esc(c.code)+'">📋 Copy</button>'+
+     '<button class="smallbtn" data-cptoggle="'+esc(c.id)+'" data-cpactive="'+(c.active===false?"0":"1")+'">'+(c.active===false?"🟢 Activate":"🔴 Deactivate")+"</button>"+
+     '<button class="smallbtn danger" data-cpdel="'+esc(c.id)+'" data-cpcode="'+esc(c.code)+'">🗑 Delete</button></div></div>';}).join("");
+   cl.querySelectorAll("[data-cpcopy]").forEach(function(b){b.onclick=function(){
+    var code=b.getAttribute("data-cpcopy");
+    function done(){b.textContent="✅ Copied!";toast("📋 Coupon code copied: "+code);
+     setTimeout(function(){b.textContent="📋 Copy"},2000)}
+    if(navigator.clipboard&&navigator.clipboard.writeText)
+     navigator.clipboard.writeText(code).then(done,function(){toast("Coupon code: "+code)});
+    else toast("Coupon code: "+code);}});
+   cl.querySelectorAll("[data-cptoggle]").forEach(function(b){b.onclick=function(){
+    var makeActive=b.getAttribute("data-cpactive")==="0";
+    b.disabled=true;b.textContent="⏳ Saving...";
+    sbReq("/rest/v1/coupons?id=eq."+encodeURIComponent(b.getAttribute("data-cptoggle")),{method:"PATCH",
+     headers:Object.assign(sbHeaders(true,true),{Prefer:"return=representation"}),
+     body:JSON.stringify({active:makeActive})})
+    .then(function(rows2){
+     if(!rows2||!rows2.length)throw new Error("Update was not allowed — please log in again as admin and retry");
+     toast(makeActive?"🟢 Coupon activated":"🔴 Coupon deactivated");render(window.scrollY);})
+    .catch(function(e){b.disabled=false;toast("❌ Could not update coupon: "+e.message);render(window.scrollY);});}});
+   cl.querySelectorAll("[data-cpdel]").forEach(function(b){b.onclick=function(){
+    var id=b.getAttribute("data-cpdel"),code=b.getAttribute("data-cpcode");
+    openModal('<button class="x" data-close aria-label="Close">✕</button><h3>Delete <span>Coupon</span>?</h3>'+
+     '<p class="hint" style="margin:12px 0 20px">Coupon code <b>'+esc(code)+'</b> will stop working — no new user will be able to redeem it.</p>'+
+     '<div style="display:flex;gap:10px"><button class="pillbtn" id="confirmDelCoupon" style="flex:1">Yes, Delete</button>'+
+     '<button class="pillbtn ghost" data-close style="flex:1">Cancel</button></div>');
+    $("confirmDelCoupon").onclick=function(){
+     var btn=$("confirmDelCoupon");btn.disabled=true;btn.textContent="⏳ Deleting...";
+     sbReq("/rest/v1/coupons?id=eq."+encodeURIComponent(id),{method:"DELETE",
+      headers:Object.assign(sbHeaders(true),{Prefer:"return=representation"})})
+     .then(function(rows2){
+      if(!rows2||!rows2.length)throw new Error("Delete was not allowed — please log in again as admin and retry");
+      closeModal();toast("🗑 Coupon deleted: "+code);render(window.scrollY);})
+     .catch(function(e){btn.disabled=false;btn.textContent="Yes, Delete";
+      toast("❌ Could not delete coupon: "+e.message);});};
+    bindModal();}});
+  }).catch(function(e){
+   cl.innerHTML='<p class="hint">'+(couponTableMissing(e)
+    ?"🎟️ Coupon system is not active yet — the <b>coupons</b> table needs to be created in Supabase first. After that, coupons you create here will work instantly."
+    :"❌ Could not load coupons. ("+esc(e.message)+")")+"</p>";});}
  /* admin */
  var sbo=$("sbLogoutBtn");if(sbo)sbo.onclick=function(){sbLogout();toast("Logged out");render()};
  var lo=$("aLogout");if(lo)lo.onclick=function(){sbLogout();toast("Logged out");render()};
