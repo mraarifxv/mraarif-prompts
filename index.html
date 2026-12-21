@@ -127,13 +127,15 @@ body.light header,html.light header{background:linear-gradient(180deg,#fff 0%,#f
 .hero{position:relative;padding:2px 0 0}
 /* home categories: hero me MrAarif/tagline/Subscribe ki jagah sliding chips strip */
 .homecats{position:relative;z-index:2}
-/* categories strip ke andar hi All ke baad Free / Premium chips,
-   phir baaki categories — upar alag bade FREE/PREMIUM options nahi.
-   Saare category chips ka background/shape/style bilkul Get Access /
-   Load More Prompts / Subscribe buttons (.pillbtn/.fullbtn/.subbtn)
-   jaisa hai: pill shape, gradient background, soft shadow aur bold
-   uppercase text. Poori chip styling neeche browse section me ek
-   saath hai taaki selected/free/premium rang sahi order me lagein. */
+/* categories strip ke andar hi All ke baad Free, phir Recent chip,
+   phir baaki categories — upar alag bade FREE/PREMIUM options nahi,
+   aur strip me Premium chip bhi nahi (Premium section home par
+   waise hi rehta hai). Saare category chips ka background/shape/
+   style bilkul Get Access / Load More Prompts / Subscribe buttons
+   (.pillbtn/.fullbtn/.subbtn) jaisa hai: pill shape, gradient
+   background, soft shadow aur bold uppercase text. Poori chip
+   styling neeche browse section me ek saath hai taaki selected/
+   free/recent rang sahi order me lagein. */
 /* text-only logo: sirf "MrAarif" wordmark, koi image nahi (footer me) */
 .wordmark{font-family:Poppins,Inter,system-ui,sans-serif;font-size:clamp(40px,9vw,64px);font-weight:800;font-style:normal;line-height:1.05;letter-spacing:-.02em;overflow-wrap:break-word}
 .wordmark:after{content:"";display:block;width:64px;height:4px;border-radius:99px;background:linear-gradient(90deg,var(--txt),#dc2626);margin:12px auto 0}
@@ -223,18 +225,19 @@ section.block{padding:clamp(24px,4.5vw,38px) 0 6px;position:relative}
    - Selected category: red gradient, bilkul Get Access jaisi,
      andar safed ring + zyada gehri red shadow se saaf highlight
    - Free: hamesha green gradient (Get Free Access jaisa)
-   - Premium: hamesha red/black gradient
-   Free/Premium selected hone par rang wahi rehta hai, bas ring,
-   shadow aur brightness badh jati hai taaki selected saaf dikhe. */
+   - Recent: dark/black gradient clock icon ke saath, selected
+     hone par red gradient highlight (Get Access jaisa)
+   Free selected hone par rang wahi rehta hai, bas ring, shadow
+   aur brightness badh jati hai taaki selected saaf dikhe. */
 .chip{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:linear-gradient(120deg,#2e2e2e,#141414 55%,#000);border:0;color:#fff;border-radius:999px;padding:0 22px;font-weight:800;font-size:13px;line-height:1;text-transform:uppercase;letter-spacing:.05em;height:48px;min-height:48px;flex:none;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.16);outline:none;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;transition:filter .2s ease,box-shadow .2s ease,transform .15s ease}
 .chip:hover{filter:brightness(1.16)}
 .chip:active{transform:scale(.97)}
 .chip.freechip{background:var(--mintGrad);box-shadow:0 8px 20px rgba(34,197,94,.28),inset 0 1px 0 rgba(255,255,255,.22);filter:brightness(.92) saturate(.92)}
-.chip.premchip{background:linear-gradient(120deg,#262626,#000 52%,#7f1d1d 130%);box-shadow:0 8px 20px rgba(127,29,29,.34),inset 0 1px 0 rgba(255,255,255,.16);filter:brightness(.94)}
-.chip.freechip:hover,.chip.premchip:hover{filter:brightness(1.12)}
+.chip.recentchip{background:linear-gradient(120deg,#2e2e2e,#141414 55%,#000);box-shadow:0 8px 20px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.16);filter:brightness(.96)}
+.chip.freechip:hover,.chip.recentchip:hover{filter:brightness(1.12)}
 .chip.on{background:var(--btnGrad);color:#fff;box-shadow:0 10px 24px rgba(220,38,38,.42),inset 0 0 0 2px rgba(255,255,255,.55),inset 0 1px 0 rgba(255,255,255,.25);filter:none}
 .chip.freechip.on{background:var(--mintGrad);box-shadow:0 10px 24px rgba(34,197,94,.42),inset 0 0 0 2px rgba(255,255,255,.6),inset 0 1px 0 rgba(255,255,255,.25);filter:none}
-.chip.premchip.on{background:linear-gradient(120deg,#3a0d0d,#000 45%,#b91c1c 130%);box-shadow:0 10px 24px rgba(220,38,38,.46),inset 0 0 0 2px rgba(239,68,68,.85),inset 0 1px 0 rgba(255,255,255,.2);filter:none}
+.chip.recentchip.on{background:var(--btnGrad);box-shadow:0 10px 24px rgba(220,38,38,.46),inset 0 0 0 2px rgba(255,255,255,.6),inset 0 1px 0 rgba(255,255,255,.25);filter:none}
 .chip.on:hover{filter:brightness(1.14)}
 .chip small{opacity:.85;font-weight:700;line-height:1;letter-spacing:.02em}
 /* keyboard focus ring outline ki jagah inset hai, taaki pill shape
@@ -1093,6 +1096,11 @@ function sbMapPrompt(r,catName){
   views:(r.views==null?"":String(r.views)),desc:r.description||"",
   prompt:r.prompt_text?skillWrap(r.title,catName,r.prompt_type,r.description||"",r.prompt_text):"",
   cover:r.thumbnail_url||"",refImages:Array.isArray(r.reference_images)?r.reference_images.filter(Boolean):[],video:r.reference_video_url||"",
+  /* created_at = upload time; Recent chip isi se newest pehle dikhata hai.
+     Admin naya prompt add kare to uski created_at sabse nayi hogi,
+     isliye wo Recent me sabse upar aayega. Edit karne se created_at
+     nahi badalta, to purana prompt edit par upar nahi aayega. */
+  created:r.created_at||"",
   updated:r.updated_at?new Date(r.updated_at).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):""};
  return p;}
 function sbInit(){
@@ -1129,6 +1137,7 @@ function sbInit(){
     if(hasHindiText(p.desc))p.desc=loc.desc;
     if(p.type==="free"&&hasHindiText(p.prompt))p.prompt=loc.prompt;
     if(!p.cover)p.cover=loc.cover; if(!p.video)p.video=loc.video; if((!p.refImages||!p.refImages.length)&&loc.refImages)p.refImages=loc.refImages;
+    if(!p.created&&loc.created)p.created=loc.created;
     DB.prompts[idx]=p;}else fresh.push(p);});
   DB.prompts=fresh.concat(DB.prompts);
   var map={site_name:"siteName",siteName:"siteName",tagline:"tagline",announcement:"announcement",
@@ -1372,7 +1381,7 @@ function cardHTML(p){
  "</div></article>";
 }
 function bcardHTML(p){return cardHTML(p)}
-var state={freeShown:8,premShown:8,browseShown:12,q:"",type:"all",cat:"all",sort:"new"};
+var state={freeShown:8,premShown:8,recentShown:8,browseShown:12,q:"",type:"all",cat:"all",sort:"new"};
 function applyChrome(){
  var nm=(S().siteName||"MrAarif Prompts").trim().split(/\s+/);
  $("logoA").textContent=nm.slice(0,-1).join(" ")||nm[0];
@@ -1412,22 +1421,35 @@ function applyChrome(){
   '<a href="'+esc(S().facebook)+'" target="_blank" rel="noopener" aria-label="Facebook">FB</a></div>'+
   '<p class="copy">© 2026 '+esc(S().siteName)+" • Made by MrAarif<br>Free prompts for everyone, premium prompts for members.</p>";
 }
+/* Recent = sabse latest uploaded prompts pehle. Supabase prompts ki
+   created_at se sort hota hai (free + premium dono); jin local prompts
+   ki upload date nahi hai wo neeche apne purane order me rehte hain.
+   Admin naya prompt add karte hi uski created_at sabse nayi hoti hai,
+   isliye wo Recent me sabse upar dikhta hai. */
+function promptTime(p){var t=p&&p.created?Date.parse(p.created):NaN;return isNaN(t)?0:t}
+function recentList(){
+ return DB.prompts.slice().sort(function(a,b){return promptTime(b)-promptTime(a)});}
 /* Ek hi sliding categories strip — home aur All Prompts dono jagah:
-   All, phir Free aur Premium chips, phir saari categories.
-   Ek time par ek hi chip select hota hai: Free = sirf free prompts,
-   Premium = sirf premium, category = us category ke prompts, All = sab. */
+   All, phir Free, phir Recent chip, phir saari categories.
+   Strip me Premium chip nahi hai (Premium section home par waise
+   hi rehta hai). Ek time par ek hi chip select hota hai: Free =
+   sirf free prompts, Recent = latest uploaded pehle (free+premium),
+   category = us category ke prompts, All = sab. */
 function catChipsHTML(){
  var nf=DB.prompts.filter(function(p){return p.type==="free"}).length;
- var np=DB.prompts.filter(function(p){return p.type==="premium"}).length;
  var allOn=state.type==="all"&&state.cat==="all";
  return '<button class="chip '+(allOn?"on":"")+'" data-cat="all" aria-pressed="'+allOn+'">All <small>'+DB.prompts.length+"</small></button>"+
   '<button class="chip freechip '+(state.type==="free"?"on":"")+'" data-type="free" aria-pressed="'+(state.type==="free")+'">🟢 Free <small>'+nf+"</small></button>"+
-  '<button class="chip premchip '+(state.type==="premium"?"on":"")+'" data-type="premium" aria-pressed="'+(state.type==="premium")+'">🔒 Premium <small>'+np+"</small></button>"+
+  '<button class="chip recentchip '+(state.type==="recent"?"on":"")+'" data-type="recent" aria-pressed="'+(state.type==="recent")+'">🕐 Recent</button>'+
   DB.categories.map(function(c){var n=DB.prompts.filter(function(p){return p.category===c.name}).length;
    var on=state.type==="all"&&state.cat===c.name;
    return '<button class="chip '+(on?"on":"")+'" data-cat="'+esc(c.name)+'" aria-pressed="'+on+'">'+esc(c.name)+" <small>"+n+"</small></button>"}).join("");
 }
 function homeHTML(){
+ /* Strip me Premium chip nahi hai — All Prompts ke Premium link se
+    aakar home khule to koi chip select na dikhne ki jagah All wala
+    normal home (Free + Premium sections) dikhao. */
+ if(state.type==="premium")state.type="all";
  var inCat=function(p){return state.cat==="all"||p.category===state.cat};
  var free=DB.prompts.filter(function(p){return p.type==="free"&&inCat(p)});
  var prem=DB.prompts.filter(function(p){return p.type==="premium"&&inCat(p)});
@@ -1443,34 +1465,48 @@ function homeHTML(){
   (prem.length>state.premShown?'<div class="loadwrap"><button class="pillbtn" id="morePrem">Load More Premium Prompts →</button></div>':"")+
   '<div class="loadwrap" style="margin-top:-4px"><a class="pillbtn ghost" href="#/prompts" style="display:inline-block">See All Prompts →</a></div>'+
   "</div></section>";
+ /* Recent chip select ho to sirf Recent section: sabse latest
+    uploaded prompts pehle, free + premium dono ek saath, Load More
+    ke saath. Naya upload hote hi wo sabse upar aayega. */
+ var recent=recentList();
+ var recentSec='<section class="block band"><div class="wrap"><div class="sec-head"><h2>Recent <span>Prompts</span></h2><p>Latest uploaded prompts first — free and premium together</p></div>'+
+  (recent.length?'<div class="grid" id="recentList">'+recent.slice(0,state.recentShown).map(cardHTML).join("")+"</div>"
+   :'<div class="empty"><h3 style="margin-bottom:8px">No prompts yet 😕</h3><p>New prompts will appear here first.</p></div>')+
+  (recent.length>state.recentShown?'<div class="loadwrap"><button class="pillbtn" id="moreRecent">Load More Recent Prompts →</button></div>':"")+
+  "</div></section>";
  /* Home seedha categories strip se shuru hota hai — upar koi
     left-to-right jaane wali prompt cards (marquee) strip nahi hai. */
  return '<div class="hero">'+
  '<div class="wrap homecats">'+
  '<div class="chips" role="group" aria-label="Category filter">'+catChipsHTML()+"</div></div></div>"+
- (state.type==="premium"?"":freeSec)+
- (state.type==="free"?"":premSec);
+ (state.type==="recent"?recentSec:state.type==="free"?freeSec:freeSec+premSec);
 }
 function filtered(){
  var list=DB.prompts.slice();
- if(state.type!=="all")list=list.filter(function(p){return p.type===state.type});
+ /* Recent koi type filter nahi hai: free + premium dono, bas
+    latest uploaded (created_at) sabse pehle. */
+ if(state.type==="free"||state.type==="premium")list=list.filter(function(p){return p.type===state.type});
  if(state.cat!=="all")list=list.filter(function(p){return p.category===state.cat});
  if(state.q){var q=state.q.toLowerCase();list=list.filter(function(p){return(p.title+" "+p.category+" "+p.desc).toLowerCase().indexOf(q)>-1})}
- if(state.sort==="views")list.sort(function(a,b){return (parseFloat(b.views)||0)-(parseFloat(a.views)||0)});
- if(state.sort==="az")list.sort(function(a,b){return a.title.localeCompare(b.title)});
+ if(state.type==="recent")list.sort(function(a,b){return promptTime(b)-promptTime(a)});
+ else if(state.sort==="views")list.sort(function(a,b){return (parseFloat(b.views)||0)-(parseFloat(a.views)||0)});
+ else if(state.sort==="az")list.sort(function(a,b){return a.title.localeCompare(b.title)});
  return list;
 }
 function browseHTML(){
  var list=filtered();
- return '<div class="wrap"><div class="pagehead"><h1>All <span>Prompts</span></h1><p>'+list.length+" prompts found — search, filter, copy</p></div>"+
+ var isRecent=state.type==="recent";
+ return '<div class="wrap"><div class="pagehead"><h1>'+(isRecent?"Recent":"All")+' <span>Prompts</span></h1><p>'+list.length+(isRecent?" prompts — latest uploaded first, free and premium together":" prompts found — search, filter, copy")+"</p></div>"+
  '<div class="searchrow"><div class="searchbox"><span>🔍</span><input id="q" type="search" placeholder="Search prompts... e.g. army, horror, drama" value="'+esc(state.q)+'" aria-label="Search prompts"></div>'+
- '<button class="pillbtn" id="sortBtn">Sort: '+(state.sort==="new"?"Newest":state.sort==="views"?"Most Viewed":"A–Z")+"</button></div>"+
+ /* Recent me order hamesha newest pehle fixed hai, isliye wahan
+    Sort button nahi dikhate. */
+ (isRecent?"":'<button class="pillbtn" id="sortBtn">Sort: '+(state.sort==="new"?"Newest":state.sort==="views"?"Most Viewed":"A–Z")+"</button>")+"</div>"+
  '<div class="chips" role="group" aria-label="Category filter">'+catChipsHTML()+"</div>"+
  '<div class="prembanner"><div><h3>🔒 Unlock Premium Master Prompts</h3><p>Just '+esc(S().price)+"/month for all premium prompts + new viral prompts every week.</p></div>"+
  '<a class="whitebtn" href="#/join">Join Now</a></div>'+
  (list.length?'<div class="grid">'+list.slice(0,state.browseShown).map(bcardHTML).join("")+"</div>"
    :'<div class="empty"><h3 style="margin-bottom:8px">No prompts found 😕</h3><p>Change your search or filter and try again.</p></div>')+
- (list.length>state.browseShown?'<div class="loadwrap" style="margin-top:14px"><button class="pillbtn" id="moreBrowse">Load More Prompts →</button></div>':"")+
+ (list.length>state.browseShown?'<div class="loadwrap" style="margin-top:14px"><button class="pillbtn" id="moreBrowse">Load More '+(isRecent?"Recent ":"")+'Prompts →</button></div>':"")+
  "</div>";
 }
 /* Thumbnail/cover sirf bahar card par dikhta hai. Detail page ke andar
@@ -1791,7 +1827,7 @@ function promptForm(p){
    return;
   }
   if(editingId){DB.prompts=DB.prompts.map(function(x){return x.id===editingId?Object.assign(x,data):x});toast("✅ Prompt updated (Local Demo mode)")}
-  else{data.id="p"+Date.now();DB.prompts.unshift(data);toast("🎉 New prompt published (Local Demo mode)")}
+  else{data.id="p"+Date.now();data.created=new Date().toISOString();DB.prompts.unshift(data);toast("🎉 New prompt published (Local Demo mode)")}
   save();closeModal();render();
  };
 }
@@ -1835,7 +1871,8 @@ function render(keepY){
     /* strip me ek hi chip select hota hai — type link aaye to category
        reset, category link aaye to type reset */
     var qt=qs.get("type");
-    state.type=(qt==="free"||qt==="premium")?qt:"all";
+    state.type=(qt==="free"||qt==="premium"||qt==="recent")?qt:"all";
+    if(state.type==="recent")state.sort="new";
     state.cat=qs.get("cat")||"all";}
 
    if(qs.get("q"))state.q=qs.get("q");
@@ -1967,17 +2004,20 @@ function bind(){
  document.querySelectorAll("[data-dlidx]").forEach(function(b){b.onclick=function(){downloadRefImage(b)}});
  var mf=$("moreFree");if(mf)mf.onclick=function(){state.freeShown+=8;render(window.scrollY)};
  var mp=$("morePrem");if(mp)mp.onclick=function(){state.premShown+=8;render(window.scrollY)};
+ var mr2=$("moreRecent");if(mr2)mr2.onclick=function(){state.recentShown+=8;render(window.scrollY)};
  var mb=$("moreBrowse");if(mb)mb.onclick=function(){state.browseShown+=12;render(window.scrollY)};
  var sb=$("sortBtn");if(sb)sb.onclick=function(){state.sort=state.sort==="new"?"views":state.sort==="views"?"az":"new";render()};
  document.querySelectorAll("[data-type]").forEach(function(b){b.onclick=function(){
-  /* Free / Premium chip: sirf wahi type, category filter hat jata hai */
+  /* Free chip: sirf free prompts. Recent chip: latest uploaded
+     pehle, free + premium dono. Dono par category filter hat jata hai. */
   state.type=b.getAttribute("data-type");state.cat="all";
-  state.browseShown=12;state.freeShown=8;state.premShown=8;
+  if(state.type==="recent")state.sort="new";
+  state.browseShown=12;state.freeShown=8;state.premShown=8;state.recentShown=8;
   render(window.scrollY);}});
  document.querySelectorAll("[data-cat]").forEach(function(b){b.onclick=function(){
   /* Category chip (ya All): type filter hat jata hai */
   state.cat=b.getAttribute("data-cat");state.type="all";
-  state.browseShown=12;state.freeShown=8;state.premShown=8;
+  state.browseShown=12;state.freeShown=8;state.premShown=8;state.recentShown=8;
   render(window.scrollY);}});
  var sbl=document.querySelector("[data-sbload]");
  if(sbl){var lp=null;DB.prompts.forEach(function(x){if(x.id===sbl.getAttribute("data-sbload"))lp=x});
