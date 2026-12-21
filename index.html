@@ -295,10 +295,34 @@ section.block{padding:clamp(24px,4.5vw,38px) 0 6px;position:relative}
 @media(max-width:400px){.skilldl-label{font-size:13.5px}.skilldl{gap:9px;padding-right:11px}}
 @media(prefers-reduced-motion:reduce){.skilldl{transition:none}.skilldl:active{transform:none}}
 /* reference video: prompt copy section ke theek neeche alag panel,
-   andar 16:9 YouTube embed — mobile par poori width, koi side scroll nahi */
+   video hamesha website/app ke ANDAR hi play hota hai — YouTube par
+   redirect kabhi nahi. Isliye pehle apna thumbnail + play button
+   (facade) dikhta hai; tap par youtube-nocookie embed yahin load
+   hota hai, lekin iframe par pointer-events:none hai aur uske upar
+   apni shield + apne controls hain — title, logo, "Watch on
+   YouTube" ya end-screen par tap iframe tak pahunchta hi nahi.
+   Mobile par poori width, koi side scroll nahi. */
 .refvideo{margin-top:20px}
-.refvideo-frame{aspect-ratio:16/9;width:100%;border-radius:18px;overflow:hidden;background:#000;border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.35)}
-.refvideo-frame iframe{width:100%;height:100%;border:0;display:block}
+.refvideo-frame{position:relative;aspect-ratio:16/9;width:100%;border-radius:18px;overflow:hidden;background:#000;border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.refvideo-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;pointer-events:none}
+.refvideo-frame:fullscreen{border-radius:0;border:0}
+.rv-facade{position:absolute;inset:0;width:100%;height:100%;padding:0;display:block;background:#000;-webkit-tap-highlight-color:transparent}
+.rv-facade img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.rv-facade:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.28),rgba(0,0,0,0) 38%,rgba(0,0,0,0) 62%,rgba(0,0,0,.42))}
+.rv-bigplay{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2;width:68px;height:68px;border-radius:50%;background:var(--btnGrad);color:#fff;display:grid;place-items:center;font-size:26px;padding-left:5px;box-shadow:0 14px 34px rgba(220,38,38,.5),0 0 0 3px rgba(255,255,255,.85);transition:transform .18s ease,filter .18s ease}
+.rv-facade:hover .rv-bigplay,.rv-facade:focus-visible .rv-bigplay{transform:translate(-50%,-50%) scale(1.07);filter:brightness(1.12)}
+.rv-facade:active .rv-bigplay{transform:translate(-50%,-50%) scale(.96)}
+.rv-shield{position:absolute;inset:0;z-index:3;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rv-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:4;width:64px;height:64px;border-radius:50%;background:rgba(0,0,0,.62);border:2px solid rgba(255,255,255,.9);color:#fff;display:none;place-items:center;font-size:24px;padding-left:4px;pointer-events:none}
+.rv-center.show{display:grid}
+.rv-controls{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:4px;padding:26px 10px 8px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.78) 62%)}
+.rv-btn{width:44px;height:44px;min-height:44px;flex:none;border-radius:50%;color:#fff;font-size:17px;display:grid;place-items:center;padding:0;-webkit-tap-highlight-color:transparent}
+.rv-btn:hover{background:rgba(255,255,255,.16)}
+.rv-btn:active{transform:scale(.94)}
+.rv-time{color:#fff;font-size:12.5px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;padding:0 2px}
+.rv-seek{flex:1;min-width:40px;height:44px;margin:0;accent-color:#dc2626;cursor:pointer;background:transparent}
+@media(max-width:480px){.rv-bigplay{width:58px;height:58px;font-size:22px}.rv-controls{padding:22px 6px 6px;gap:2px}.rv-btn{width:40px;height:40px;min-height:40px;font-size:15px}.rv-time{font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){.rv-bigplay,.rv-btn{transition:none}.rv-facade:hover .rv-bigplay,.rv-facade:active .rv-bigplay{transform:translate(-50%,-50%)}.rv-btn:active{transform:none}}
 .lockwrap{position:relative;border-radius:18px;overflow:hidden}
 .blurbox{filter:blur(7px);user-select:none;pointer-events:none}
 .lockcard{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.38);padding:16px;overflow:auto}
@@ -1665,8 +1689,19 @@ function refImagesHTML(p,locked){
    load hone par p.prompt bhar jata hai, download wahi uthata hai. */
 var detailPrompt=null;
 /* Reference Video: admin jo bhi YouTube link daale — watch, youtu.be,
-   shorts, embed ya live — sab se video id nikal kar 16:9 embed player
-   banta hai. Link khaali ho ya YouTube ka na ho to section banta hi nahi. */
+   shorts, embed ya live — sab se video id nikalta hai. Video hamesha
+   website/Android app ke ANDAR hi play hota hai, YouTube site/app par
+   redirect kabhi nahi hota:
+   - Koi external watch link banta hi nahi.
+   - Pehle apna thumbnail + play button dikhta hai (facade); tap par
+     youtube-nocookie embed (rel=0, modestbranding=1, playsinline=1,
+     controls=0) yahin, isi frame me load hokar play hota hai.
+   - Iframe par pointer-events:none hai aur uske upar apni shield +
+     apne controls (play/pause, seek, time, mute, fullscreen) hain,
+     isliye title/logo/"Watch on YouTube"/end-screen par tap iframe
+     tak pahunchta hi nahi — bahar jaane ka koi raasta hi nahi.
+   - Controls YouTube IFrame API (postMessage) se chalte hain.
+   Link khaali ho ya YouTube ka na ho to section banta hi nahi. */
 function youtubeId(url){
  var u=String(url||"").trim();if(!u)return "";
  var m=u.match(/(?:youtube\.com\/(?:watch\?[^#]*\bv=|shorts\/|embed\/|live\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{6,20})/i);
@@ -1674,7 +1709,106 @@ function youtubeId(url){
 function refVideoHTML(p){
  var id=youtubeId(p.video);if(!id)return "";
  return '<div class="panel refvideo"><h2>🎬 Reference <span>Video</span></h2>'+
-  '<div class="refvideo-frame"><iframe src="https://www.youtube-nocookie.com/embed/'+id+'?rel=0&playsinline=1" title="Reference video — '+esc(p.title)+'" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div></div>';}
+  '<div class="refvideo-frame" data-ytplayer data-video-id="'+id+'" data-video-title="'+esc(p.title)+'">'+
+  '<button type="button" class="rv-facade" data-rv-start aria-label="Play reference video">'+
+  '<img src="https://i.ytimg.com/vi/'+id+'/maxresdefault.jpg" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'https://i.ytimg.com/vi/'+id+'/hqdefault.jpg\'">'+
+  '<span class="rv-bigplay" aria-hidden="true">▶</span></button>'+
+  '</div></div>';}
+function rvFmt(s){s=Math.max(0,Math.floor(+s||0));var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
+ return (h?h+":"+(m<10?"0":""):"")+m+":"+(x<10?"0":"")+x;}
+function initRefPlayers(){
+ document.querySelectorAll("[data-ytplayer]").forEach(function(frame){
+  if(frame.getAttribute("data-rv-bound"))return;
+  frame.setAttribute("data-rv-bound","1");
+  var startBtn=frame.querySelector("[data-rv-start]");
+  if(!startBtn)return;
+  startBtn.onclick=function(){startRefPlayer(frame);};
+ });}
+function startRefPlayer(frame){
+ var id=frame.getAttribute("data-video-id");if(!id)return;
+ var title=frame.getAttribute("data-video-title")||"Reference video";
+ frame.innerHTML=
+  '<iframe src="https://www.youtube-nocookie.com/embed/'+id+
+  '?autoplay=1&rel=0&modestbranding=1&playsinline=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&enablejsapi=1"'+
+  ' title="Reference video — '+esc(title)+'" referrerpolicy="strict-origin-when-cross-origin"'+
+  ' allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen tabindex="-1" aria-hidden="true"></iframe>'+
+  '<div class="rv-shield" data-rv-shield role="button" aria-label="Pause video"></div>'+
+  '<div class="rv-center" data-rv-center aria-hidden="true">▶</div>'+
+  '<div class="rv-controls">'+
+  '<button type="button" class="rv-btn" data-rv-toggle aria-label="Pause">⏸</button>'+
+  '<span class="rv-time" data-rv-time>0:00 / 0:00</span>'+
+  '<input type="range" class="rv-seek" data-rv-seek min="0" max="1000" value="0" step="1" aria-label="Seek">'+
+  '<button type="button" class="rv-btn" data-rv-mute aria-label="Mute">🔊</button>'+
+  '<button type="button" class="rv-btn" data-rv-fs aria-label="Fullscreen">⛶</button>'+
+  '</div>';
+ var iframe=frame.querySelector("iframe"),
+     shield=frame.querySelector("[data-rv-shield]"),
+     center=frame.querySelector("[data-rv-center]"),
+     toggleBtn=frame.querySelector("[data-rv-toggle]"),
+     timeEl=frame.querySelector("[data-rv-time]"),
+     seek=frame.querySelector("[data-rv-seek]"),
+     muteBtn=frame.querySelector("[data-rv-mute]"),
+     fsBtn=frame.querySelector("[data-rv-fs]");
+ var playing=true,muted=false,duration=0,current=0,seeking=false,ended=false;
+ function cmd(func,args){
+  try{iframe.contentWindow.postMessage(JSON.stringify({event:"command",func:func,args:args===undefined?"":args}),"*");}catch(e){}}
+ function listen(){
+  try{iframe.contentWindow.postMessage(JSON.stringify({event:"listening",id:id,channel:"widget"}),"*");}catch(e){}}
+ function paint(){
+  toggleBtn.textContent=ended?"↻":(playing?"⏸":"▶");
+  toggleBtn.setAttribute("aria-label",ended?"Replay":(playing?"Pause":"Play"));
+  shield.setAttribute("aria-label",ended?"Replay video":(playing?"Pause video":"Play video"));
+  center.textContent=ended?"↻":"▶";
+  center.classList.toggle("show",ended||!playing);
+  muteBtn.textContent=muted?"🔇":"🔊";
+  muteBtn.setAttribute("aria-label",muted?"Unmute":"Mute");
+  timeEl.textContent=rvFmt(current)+" / "+rvFmt(duration);
+  if(!seeking&&duration>0)seek.value=Math.round(current/duration*1000);
+ }
+ function setPlaying(on){
+  if(ended&&on){ended=false;current=0;cmd("seekTo",[0,true]);}
+  playing=on;cmd(on?"playVideo":"pauseVideo");paint();}
+ shield.onclick=function(){setPlaying(!playing||ended);};
+ toggleBtn.onclick=function(){setPlaying(!playing||ended);};
+ muteBtn.onclick=function(){muted=!muted;cmd(muted?"mute":"unMute");paint();};
+ seek.addEventListener("input",function(){
+  seeking=true;
+  if(duration>0){current=seek.value/1000*duration;timeEl.textContent=rvFmt(current)+" / "+rvFmt(duration);}});
+ seek.addEventListener("change",function(){
+  if(duration>0){ended=false;cmd("seekTo",[seek.value/1000*duration,true]);if(playing)cmd("playVideo");}
+  seeking=false;paint();});
+ if(frame.requestFullscreen||frame.webkitRequestFullscreen){
+  fsBtn.onclick=function(){
+   try{
+    if(document.fullscreenElement||document.webkitFullscreenElement){
+     (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+    }else{(frame.requestFullscreen||frame.webkitRequestFullscreen).call(frame);}
+   }catch(e){}
+  };
+ }else{fsBtn.style.display="none";}
+ iframe.addEventListener("load",function(){listen();setTimeout(listen,400);setTimeout(listen,1200);});
+ /* YouTube player ki state yahin sunte hain — time/seek/play-pause
+    sab apne controls par update hota hai, bahar kuch nahi khulta. */
+ function onMsg(ev){
+  if(!document.body.contains(frame)){window.removeEventListener("message",onMsg);return;}
+  if(ev.source!==iframe.contentWindow)return;
+  var d=ev.data;
+  if(typeof d==="string"){try{d=JSON.parse(d);}catch(e){return;}}
+  if(!d||typeof d!=="object")return;
+  var info=d.info||{};
+  if(typeof info.duration==="number"&&info.duration>0)duration=info.duration;
+  if(typeof info.currentTime==="number")current=info.currentTime;
+  if(typeof info.muted==="boolean")muted=info.muted;
+  var st=(typeof info.playerState==="number")?info.playerState:
+         (d.event==="onStateChange"&&typeof info==="number")?info:null;
+  if(st===0){ended=true;playing=false;if(duration>0)current=duration;}
+  else if(st===1){ended=false;playing=true;}
+  else if(st===2){playing=false;}
+  paint();
+ }
+ window.addEventListener("message",onMsg);
+ paint();
+}
 /* Locked premium prompt par coupon section: login hai to code daalo,
    login nahi hai to pehle login karwao (login ke baad wapas isi
    prompt par aayega). Sahi code = sirf yehi prompt unlock. */
@@ -2681,6 +2815,7 @@ function openUnlockPopup(pid){
   if(f){try{f.focus({preventScroll:true})}catch(e){f.focus()}}},60);
 }
 function bind(){
+ initRefPlayers();
  document.querySelectorAll("[data-open]").forEach(function(b){b.onclick=function(){location.hash="#/prompt/"+b.getAttribute("data-open")}});
  document.querySelectorAll("[data-join]").forEach(function(b){b.onclick=function(){openUnlockPopup(b.getAttribute("data-join"))}});
  /* Paid/premium card par kahin bhi click — "Join to Unlock" button
