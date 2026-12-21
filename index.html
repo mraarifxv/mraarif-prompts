@@ -259,11 +259,18 @@ footer .wordmark{font-size:clamp(28px,7vw,36px);margin-top:16px}
 .x{float:right;width:44px;height:44px;border-radius:50%;background:var(--card2);color:var(--txt);font-size:16px}
 .view{display:none}
 .view.on{display:block}
-/* compact cards so 2 columns stay clean on small phones */
+/* compact cards so 2 columns stay clean on small phones.
+   Mobile par har post ek clearly separate box me dikhe: strong border,
+   alag background aur shadow, taaki thumbnail + category + title +
+   Get Access button sab usi ek card ke andar lagein, floating nahi. */
 @media(max-width:640px){
- .card{border-radius:18px;padding:7px}
- .card .cov{border-radius:12px}
- .cardbody{padding:9px 3px 3px;gap:6px}
+ .grid,.relgrid{gap:18px 12px}
+ .card{border-radius:20px;padding:9px;border:2px solid #707070;background:linear-gradient(180deg,#262626,#141414);box-shadow:0 12px 30px rgba(0,0,0,.55)}
+ body.light .card{border-color:#737373;background:linear-gradient(180deg,#fff,#e6e6e6);box-shadow:0 10px 26px rgba(0,0,0,.2)}
+ .mcard{border:2px solid #707070;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+ body.light .mcard{border-color:#737373;background:linear-gradient(180deg,#fff,#e6e6e6);box-shadow:0 10px 26px rgba(0,0,0,.2)}
+ .card .cov{border-radius:13px}
+ .cardbody{padding:11px 4px 5px;gap:7px}
  .card h3{font-size:13.5px;line-height:1.35;-webkit-line-clamp:2;min-height:2.7em}
  .card .desc,.card .meta{display:none}
  .cardtop{flex-wrap:nowrap;gap:6px}
@@ -271,7 +278,7 @@ footer .wordmark{font-size:clamp(28px,7vw,36px);margin-top:16px}
  .status{font-size:10.5px;flex:none;white-space:nowrap}
  .badge{top:6px;right:6px;font-size:9px;padding:4px 8px}
  .cov .play{width:34px;height:34px;font-size:12px}
- .fullbtn{padding:10px 6px;font-size:11px;min-height:42px;letter-spacing:.03em}
+ .fullbtn{padding:11px 6px;font-size:11px;min-height:44px;letter-spacing:.03em;margin-top:3px}
 }
 
 /* hover pop: rounded corners stay fully rounded, no square outline/box behind */
@@ -281,7 +288,7 @@ footer .wordmark{font-size:clamp(28px,7vw,36px);margin-top:16px}
 .card .cov,.mcard .cov{overflow:hidden;transform:translateZ(0)}
 .card .cov{border-radius:16px}
 .mcard .cov{border-radius:14px}
-@media(max-width:640px){.card:hover,.card:focus-within,.card:active{border-radius:18px}.card .cov{border-radius:12px}}
+@media(max-width:640px){.card:hover,.card:focus-within,.card:active{border-radius:20px}.card .cov{border-radius:13px}}
 .qrbox{background:#fff;border-radius:22px;padding:18px;text-align:center;margin:18px auto;max-width:320px}
 .qrbox img{width:100%;max-width:260px;height:auto;display:block;margin:0 auto;border-radius:12px}
 .qrbox p{color:#111;font-weight:700;font-size:13.5px;margin-top:10px}
