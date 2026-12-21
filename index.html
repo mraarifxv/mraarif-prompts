@@ -618,7 +618,28 @@ function skillWrap(title,cat,type,desc,body){
  return out;
 }
 var OLD_SLUGS={"doc1": "catanimation-1", "doc2": "veo-3-monkey-ai-vlog", "doc3": "spidy-veo-3-prompt", "doc4": "intro-prompt", "doc5": "reel-prompt-1", "doc6": "ai-avatar-prompt", "doc7": "meow-vn-prompt", "doc8": "google-nano-banana-veo-3-insane-use-cases", "doc9": "gigantic-baby", "doc10": "trending-fruit-eating", "doc11": "create-hook", "doc12": "tiny-world", "doc13": "sora-2-cemeo-without-ios", "doc14": "ai-dance-image-prompt-hy-mraarif", "doc15": "cinema-ai-3-3-grid", "doc16": "horror-2d-story-engine", "zack1": "zack-d-style-3d-animation-skill-file-by-mraarif", "ink1": "ink-explainer-style-stickman-skill-file-by-mraarif"};
-function P(id,t,cat,type,views,desc,prompt,video,doc,created){return{id:id,slug:OLD_SLUGS[id]||"",title:t,category:cat,type:type,views:views,desc:desc,prompt:(type==="premium"?"":skillWrap(t,cat,type,desc,prompt)),cover:"",refImages:[],video:video||"",doc:doc||"",created:created||"",updated:created?new Date(created).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):""}}
+/* YouTube channel (@MrAarif) ke matched videos: jis prompt ke upar jo
+   video dala hai, usi video ka thumbnail card par aur wahi video
+   detail page me Reference Video (in-app play) ke roop me lagta hai.
+   Sirf ye 11 prompts matched hain — baaki 7 (Spidy, Intro, Reel
+   prompt 1, Create Hook, AI Dance, Zack D, Ink Explainer) par kuch
+   nahi lagta. Admin panel se thumbnail/video kabhi bhi badla ja
+   sakta hai; Supabase me set ki hui value is default ko override
+   kar deti hai. Cinema AI wala match title-based hai. */
+var YT_MATCHES={
+ "catanimation-1":["https://i.ytimg.com/vi/jhP5XEVkHN4/hqdefault.jpg","https://www.youtube.com/watch?v=jhP5XEVkHN4"],
+ "veo-3-monkey-ai-vlog":["https://i.ytimg.com/vi/DsH3Cg00tPU/hqdefault.jpg","https://www.youtube.com/watch?v=DsH3Cg00tPU"],
+ "ai-avatar-prompt":["https://i.ytimg.com/vi/lp_5dVitSJI/hqdefault.jpg","https://www.youtube.com/watch?v=lp_5dVitSJI"],
+ "meow-vn-prompt":["https://i.ytimg.com/vi/86oyZBPigOU/hqdefault.jpg","https://www.youtube.com/watch?v=86oyZBPigOU"],
+ "google-nano-banana-veo-3-insane-use-cases":["https://i.ytimg.com/vi/k-Qjp2NHi7I/hqdefault.jpg","https://www.youtube.com/watch?v=k-Qjp2NHi7I"],
+ "gigantic-baby":["https://i.ytimg.com/vi/ZJ4E_arqtrs/hqdefault.jpg","https://www.youtube.com/watch?v=ZJ4E_arqtrs"],
+ "trending-fruit-eating":["https://i.ytimg.com/vi/qB8Sdvwnehc/hqdefault.jpg","https://www.youtube.com/watch?v=qB8Sdvwnehc"],
+ "tiny-world":["https://i.ytimg.com/vi/p4bY7a9KHwg/hqdefault.jpg","https://www.youtube.com/watch?v=p4bY7a9KHwg"],
+ "sora-2-cemeo-without-ios":["https://i.ytimg.com/vi/CByxueSIFzA/hqdefault.jpg","https://www.youtube.com/watch?v=CByxueSIFzA"],
+ "cinema-ai-3-3-grid":["https://i.ytimg.com/vi/yfEFDfCNd0A/hqdefault.jpg","https://www.youtube.com/watch?v=yfEFDfCNd0A"],
+ "horror-2d-story-engine":["https://i.ytimg.com/vi/WSTdZYf86y4/hqdefault.jpg","https://www.youtube.com/watch?v=WSTdZYf86y4"]
+};
+function P(id,t,cat,type,views,desc,prompt,video,doc,created){var yt=YT_MATCHES[OLD_SLUGS[id]]||[];return{id:id,slug:OLD_SLUGS[id]||"",title:t,category:cat,type:type,views:views,desc:desc,prompt:(type==="premium"?"":skillWrap(t,cat,type,desc,prompt)),cover:yt[0]||"",refImages:[],video:video||yt[1]||"",doc:doc||"",created:created||"",updated:created?new Date(created).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):""}}
 var DEMO={
  settings:{siteName:"MrAarif Prompts",tagline:"Viral AI video prompts by <b>MrAarif</b> — copy, create your video, go viral. New free + premium prompts every week.",
   announcement:"",
@@ -735,6 +756,25 @@ try{
   DB.categories=JSON.parse(JSON.stringify(DEMO.categories));
   if(/USA Army|Shohar-Biwi/.test(DB.settings.seoDesc||""))DB.settings.seoDesc=DEMO.settings.seoDesc;
   localStorage.setItem("mraarif_library_18_v1","1");
+  save();
+ }
+}catch(e){}
+/* YouTube thumbnail/reference ek baar cached library me bhi lag jaye:
+   purane visitors ke localStorage me 18 prompts bina thumbnail/video
+   ke saved hain, isliye sirf DEMO badalne se unhe kuch nahi dikhega.
+   Flag ke baad ye dobara nahi chalta — admin panel se thumbnail ya
+   video badalna/hatana uske baad hamesha waisa hi rehta hai, aur
+   admin ki pehle se set ki hui value yahan overwrite nahi hoti. */
+try{
+ if(!localStorage.getItem("mraarif_yt_refs_v1")){
+  var demoBySlug={};
+  DEMO.prompts.forEach(function(p){if(p.slug)demoBySlug[p.slug]=p});
+  DB.prompts.forEach(function(p){
+   var d=demoBySlug[p.slug]||demoBySlug[OLD_SLUGS[p.id]];
+   if(!d)return;
+   if(!p.cover&&d.cover)p.cover=d.cover;
+   if(!p.video&&d.video)p.video=d.video;});
+  localStorage.setItem("mraarif_yt_refs_v1","1");
   save();
  }
 }catch(e){}
