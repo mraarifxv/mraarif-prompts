@@ -774,7 +774,20 @@ if(DB.settings.price==="₹299")DB.settings.price=DEMO.settings.price;
    hamesha ke liye saaf kar do — admin access sirf Supabase Auth se hai,
    page ke code ya saved data me koi password nahi rehta. */
 ["adminPass","adminPassword","demoPassword","password"].forEach(function(k){delete DB.settings[k]});
-function save(){ try{var c=JSON.parse(JSON.stringify(DB));c.prompts=c.prompts.filter(function(p){return p.source!=="supabase"});localStorage.setItem(LS,JSON.stringify(c));}catch(e){} }
+/* Save karte time Supabase se aaye prompts localStorage me nahi rakhte
+   (wo har load par live fetch ho jate hain) — LEKIN built-in 18 me se
+   koi prompt Supabase row se replace ho gaya ho (jaise Ink Explainer,
+   jiski row library reset ke baad bani thi) to use hatana galat hai:
+   phir saved library 17 ki reh jati thi aur agle load par pehli
+   screen par ALL 17 dikhta tha, Ink card gayab. Isliye built-in slug
+   wala prompt hamesha save hota hai; saved copy me source flag hata
+   dete hain aur premium body kabhi persist nahi hoti (unlock ki hui
+   body sirf memory me rehti hai, localStorage me nahi). */
+function save(){ try{var c=JSON.parse(JSON.stringify(DB));
+ var bs={};DEMO.prompts.forEach(function(p){if(p.slug)bs[p.slug]=true});
+ c.prompts=c.prompts.filter(function(p){return p.source!=="supabase"||bs[p.slug]});
+ c.prompts.forEach(function(p){if(bs[p.slug]){delete p.source;if(p.type==="premium")p.prompt=""}});
+ localStorage.setItem(LS,JSON.stringify(c));}catch(e){} }
 /* Library reset (Dec 2026): site par ab sirf 16 free Google Docs prompts
    + Zack D / Ink Explainer premium skill files hain. Purane cached
    visitors ke localStorage me bache purane prompts/categories ek baar
@@ -810,6 +823,21 @@ try{
   localStorage.setItem("mraarif_yt_refs_v1","1");
   save();
  }
+}catch(e){}
+/* Zack D + Ink Explainer premium cards hamesha library me rahein:
+   purane bug se jinke localStorage me Ink gayab ho chuka hai (ALL 17),
+   unke liye pehli screen se hi dono premium built-in wapas aa jate
+   hain — Supabase fetch ka intezaar nahi karna padta. Jo pehle se hai
+   use chhedte nahi (admin ki set ki cover/video/reference waisi hi
+   rehti hai); sbInit baad me in par sbId attach kar deta hai taaki
+   coupon/unlock normal chale. */
+try{
+ var restoredPremium=false;
+ DEMO.prompts.forEach(function(d){
+  if(d.type!=="premium")return;
+  var present=DB.prompts.some(function(p){return p.slug===d.slug||p.id===d.id});
+  if(!present){DB.prompts.push(JSON.parse(JSON.stringify(d)));restoredPremium=true;}});
+ if(restoredPremium)save();
 }catch(e){}
 var S=function(){return DB.settings};
 /* ================= SUPABASE LIVE DATA ================= */
@@ -1142,7 +1170,10 @@ function sbInit(){
      row (jaise Zack D) sirf sbId/cover/video/reference attach karti hai,
      built-in title/description/body/created waisa hi rehta hai, taaki
      coupon/admin edit kaam kare aur duplicate card na bane;
-     (2) reset ke baad admin ke add/edit kiye prompts normal dikhte hain. */
+     (2) reset ke baad admin ke add/edit kiye prompts normal dikhte hain.
+     Built-in ki nayi row (jaise Ink Explainer) local card ko replace
+     karti hai, lekin save() built-in slug ko localStorage se kabhi
+     nahi hatata, isliye total hamesha 18 rehta hai. */
   var fresh=[];
   rows.forEach(function(r){
    var p=sbMapPrompt(r,catById[r.category_id]);
