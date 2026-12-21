@@ -294,7 +294,7 @@ section.block{padding:clamp(24px,4.5vw,38px) 0 6px;position:relative}
 .promptbox{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:clamp(14px,3vw,18px);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:15px;max-height:480px;overflow:auto}
 /* skill file download: prompt box ke theek upar ek hi line ki chhoti
    si strip — black gradient bar (category chips jaisa), laal circle
-   me download icon, right me .MD chip. Text kabhi wrap nahi hota. */
+   me download icon, right me .ZIP chip. Text kabhi wrap nahi hota. */
 .skilldl{display:flex;align-items:center;gap:11px;width:100%;min-height:50px;margin:0 0 12px;padding:7px 14px 7px 8px;background:linear-gradient(120deg,#2e2e2e,#141414 55%,#000);border:1px solid rgba(239,68,68,.45);border-radius:999px;color:#fff;text-align:left;box-shadow:0 4px 12px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.16);transition:transform .12s ease-out;-webkit-tap-highlight-color:transparent}
 .skilldl:hover{filter:brightness(1.18)}
 .skilldl:active{transform:scale(.985)}
@@ -417,7 +417,7 @@ section.block{padding:clamp(24px,4.5vw,38px) 0 6px;position:relative}
    hi aata hai. Upar ki khaali jagah screen ki height se hisaab hoti
    hai taaki chhoti-badi har screen par card centre se thoda upar
    hi dikhe, header se chipka hua bhi na lage. */
-.loginwrap{display:flex;justify-content:center;padding-top:28px;padding-top:clamp(10px,calc(50dvh - 354px),84px)}
+.loginwrap{display:flex;justify-content:center;padding-top:16px;padding-top:clamp(4px,calc(38dvh - 300px),52px)}
 .loginwrap .formcard{margin:0 auto 4px}
 label.fl{display:block;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:16px 0 7px}
 .inp,select.inp,textarea.inp{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:13px 15px;font-size:16px;outline:0}
@@ -692,7 +692,7 @@ var YT_MATCHES={
  "cinema-ai-3-3-grid":["https://i.ytimg.com/vi/yfEFDfCNd0A/hqdefault.jpg","https://www.youtube.com/watch?v=yfEFDfCNd0A"],
  "horror-2d-story-engine":["https://i.ytimg.com/vi/WSTdZYf86y4/hqdefault.jpg","https://www.youtube.com/watch?v=WSTdZYf86y4"]
 };
-function P(id,t,cat,type,views,desc,prompt,video,doc,created){var yt=YT_MATCHES[OLD_SLUGS[id]]||[];return{id:id,slug:OLD_SLUGS[id]||"",title:t,category:cat,type:type,views:views,desc:desc,prompt:(type==="premium"?"":skillWrap(t,cat,type,desc,prompt)),cover:yt[0]||"",refImages:[],video:video||yt[1]||"",doc:doc||"",created:created||"",updated:created?new Date(created).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):""}}
+function P(id,t,cat,type,views,desc,prompt,video,doc,created){var yt=YT_MATCHES[OLD_SLUGS[id]]||[];return{id:id,slug:OLD_SLUGS[id]||"",title:t,category:cat,type:type,views:views,desc:desc,prompt:(type==="premium"?"":skillWrap(t,cat,type,desc,prompt)),cover:yt[0]||"",refImages:[],video:video||yt[1]||"",skillZip:"",doc:doc||"",created:created||"",updated:created?new Date(created).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):""}}
 var DEMO={
  settings:{siteName:"MrAarif Prompts",tagline:"Viral AI video prompts by <b>MrAarif</b> — copy, create your video, go viral. New free + premium prompts every week.",
   announcement:"",
@@ -1140,7 +1140,7 @@ function sbMapPrompt(r,catName){
   title:r.title||"",category:catName||"Uncategorized",type:r.prompt_type==="premium"?"premium":"free",
   desc:r.description||"",
   prompt:r.prompt_text?skillWrap(r.title,catName,r.prompt_type,r.description||"",r.prompt_text):"",
-  cover:r.thumbnail_url||"",refImages:Array.isArray(r.reference_images)?r.reference_images.filter(Boolean):[],video:r.reference_video_url||"",
+  cover:r.thumbnail_url||"",refImages:Array.isArray(r.reference_images)?r.reference_images.filter(Boolean):[],video:r.reference_video_url||"",skillZip:typeof r.skill_zip_url==="string"?r.skill_zip_url:"",
   /* created_at = upload time; Recent chip isi se newest pehle dikhata hai.
      Admin naya prompt add kare to uski created_at sabse nayi hogi,
      isliye wo Recent me sabse upar aayega. Edit karne se created_at
@@ -1353,36 +1353,97 @@ function sbSavePrompt(data,editing){
    description:data.desc||null,thumbnail_url:data.cover||null,
    prompt_text:data.type==="free"?data.prompt:null,
    reference_video_url:data.video||null,reference_images:data.refImages||[],
+   skill_zip_url:data.type==="free"?(data.skillZip||null):null,
    published:true};
   function postRow(r){
    return sbReq("/rest/v1/prompts?on_conflict=slug",{method:"POST",
     headers:Object.assign(sbHeaders(true,true),{Prefer:"resolution=merge-duplicates,return=representation"}),
     body:JSON.stringify(r)});}
-  /* reference_video_url column abhi database me na ho to poora save
-     fail nahi hoga: us ek field ko hata kar dobara save karte hain,
-     baaki sab (title, prompt, images) normal save ho jata hai. Column
-     ban jane ke baad wahi link apne aap save hone lagega. */
-  var videoColumnMissing=false;
-  return postRow(row).catch(function(e){
-   var msg=String((e&&e.message)||"");
-   if(!/reference_video_url/i.test(msg)&&!(e&&e.sbCode==="PGRST204"))throw e;
-   videoColumnMissing=true;
-   var retry={};Object.keys(row).forEach(function(k){if(k!=="reference_video_url")retry[k]=row[k]});
-   return postRow(retry);}).then(function(rows){
+  /* reference_video_url / skill_zip_url column abhi database me na ho
+     to poora save fail nahi hoga: jo column missing hai sirf wahi
+     field hata kar dobara save karte hain, baaki sab (title, prompt,
+     images) normal save ho jata hai. Skill ZIP link diya tha lekin
+     skill_zip_url column hi nahi hai to saved par flag lag jata hai —
+     admin ko form me saaf note dikhta hai ki pehle Supabase me column
+     banao (alter table prompts add column if not exists
+     skill_zip_url text;), phir dobara Save dabao. Column ban jane ke
+     baad wahi link apne aap save hone lagega. */
+  var videoColumnMissing=false,zipColumnMissing=false;
+  function postWithFallback(r){
+   return postRow(r).catch(function(e){
+    var msg=String((e&&e.message)||"");
+    var drop=[];
+    if("reference_video_url" in r&&(/reference_video_url/i.test(msg)||e.sbCode==="PGRST204"))drop.push("reference_video_url");
+    if("skill_zip_url" in r&&(/skill_zip_url/i.test(msg)||(e.sbCode==="PGRST204"&&!("reference_video_url" in r))))drop.push("skill_zip_url");
+    if(!drop.length)throw e;
+    if(drop.indexOf("reference_video_url")>=0)videoColumnMissing=true;
+    if(drop.indexOf("skill_zip_url")>=0){zipColumnMissing=true;skillZipColumnMissing=true;}
+    var retry={};Object.keys(r).forEach(function(k){if(drop.indexOf(k)<0)retry[k]=r[k]});
+    return postWithFallback(retry);});}
+  return postWithFallback(row).then(function(rows){
    var saved=rows[0];
    if(videoColumnMissing&&data.video)saved.reference_video_url=data.video;
+   if(zipColumnMissing)saved.skill_zip_url="";
+   saved._zipColumnMissing=zipColumnMissing&&!!data.skillZip&&data.type==="free";
+   saved._zipColumnTable="prompts";
    if(data.type==="premium"){
-    return sbReq("/rest/v1/premium_bodies?on_conflict=prompt_id",{method:"POST",
-     headers:Object.assign(sbHeaders(true,true),{Prefer:"resolution=merge-duplicates,return=representation"}),
-     body:JSON.stringify({prompt_id:saved.id,prompt_text:data.prompt})})
-     .then(function(){var p=sbMapPrompt(saved,data.category);p.prompt=data.prompt;return p});
+    /* Premium zip link public prompts table me NAHI jata — woh
+       premium_bodies me rehta hai, jahan RLS prompt_text jaisa hi
+       access deta hai (admin / approved subscriber / is prompt ka
+       coupon unlock). Locked user prompts table query karke bhi
+       premium zip link nahi nikal sakta. Column na ho to body
+       bina zip ke save hota hai aur admin ko note dikhta hai:
+       alter table premium_bodies add column if not exists
+       skill_zip_url text; */
+    var bodyRow={prompt_id:saved.id,prompt_text:data.prompt,skill_zip_url:data.skillZip||null};
+    var zipBodyMissing=false;
+    function postBody(r){
+     return sbReq("/rest/v1/premium_bodies?on_conflict=prompt_id",{method:"POST",
+      headers:Object.assign(sbHeaders(true,true),{Prefer:"resolution=merge-duplicates,return=representation"}),
+      body:JSON.stringify(r)});}
+    return postBody(bodyRow).catch(function(e){
+     var msg=String((e&&e.message)||"");
+     if(!/skill_zip_url/i.test(msg)&&!(e&&e.sbCode==="PGRST204"))throw e;
+     zipBodyMissing=true;skillZipColumnMissing=true;
+     return postBody({prompt_id:saved.id,prompt_text:data.prompt});})
+     .then(function(){var p=sbMapPrompt(saved,data.category);p.prompt=data.prompt;
+      p.skillZip=zipBodyMissing?"":(data.skillZip||"");p.skillZipLoaded=true;
+      p.zipColumnMissing=zipBodyMissing&&!!data.skillZip;p.zipColumnTable="premium_bodies";return p});
    }
    return sbReq("/rest/v1/premium_bodies?prompt_id=eq."+saved.id,{method:"DELETE",headers:sbHeaders(true)})
-    .catch(function(){}).then(function(){return sbMapPrompt(saved,data.category)});});});}
+    .catch(function(){}).then(function(){var p=sbMapPrompt(saved,data.category);p.skillZipLoaded=true;p.zipColumnMissing=!!saved._zipColumnMissing;p.zipColumnTable=saved._zipColumnTable||"prompts";return p});});});}
 function sbDeletePrompt(p){
  return sbReq("/rest/v1/premium_bodies?prompt_id=eq."+p.sbId,{method:"DELETE",headers:sbHeaders(true)})
   .catch(function(){}).then(function(){
    return sbReq("/rest/v1/prompts?id=eq."+p.sbId,{method:"DELETE",headers:sbHeaders(true)});});}
+/* Skill ZIP: admin ne zip link add kiya ho tabhi Download button
+   dikhta hai, warna sirf Copy. Zip link public list query me NAHI
+   aata — detail page par sirf free/unlocked prompt ke liye alag se
+   fetch hota hai, bilkul reference images ki tarah. FREE prompt ka
+   link prompts.skill_zip_url me hai; PREMIUM prompt ka link
+   RLS-protected premium_bodies.skill_zip_url me hai (prompt_text
+   jaisa access), isliye locked user public prompts table query
+   karke bhi premium zip link nahi nikal sakta. skill_zip_url
+   column abhi Supabase me na ho to fetch fail hoga, button nahi
+   dikhega aur admin form me column banane ka note aayega — site
+   normal chalegi. */
+var skillZipColumnMissing=false;
+function isMissingZipColumn(e){
+ var m=String((e&&e.message)||"")+" "+String((e&&e.sbCode)||"");
+ return /skill_zip_url/i.test(m)||/PGRST204|42703/.test(m);}
+function sbFetchSkillZip(p){
+ if(!p||!p.sbId)return Promise.resolve("");
+ var path=p.type==="premium"
+  ?"/rest/v1/premium_bodies?select=skill_zip_url&prompt_id=eq."+encodeURIComponent(p.sbId)
+  :"/rest/v1/prompts?select=skill_zip_url&id=eq."+encodeURIComponent(p.sbId);
+ return sbReq(path,
+  {headers:sbHeaders(!!sbToken())}).then(function(rows){
+  var z=(rows&&rows[0]&&typeof rows[0].skill_zip_url==="string")?rows[0].skill_zip_url.trim():"";
+  p.skillZip=z;p.skillZipLoaded=true;skillZipColumnMissing=false;return z;})
+ .catch(function(e){
+  p.skillZipLoaded=true;
+  if(isMissingZipColumn(e))skillZipColumnMissing=true;
+  throw e;});}
 function sbFetchRefImages(p){
  if(!p||!p.sbId)return Promise.resolve([]);
  return sbReq("/rest/v1/prompts?select=reference_images&id=eq."+encodeURIComponent(p.sbId),
@@ -1586,11 +1647,14 @@ function applyChrome(){
  var md=document.querySelector('meta[name="description"]'); if(md&&S().seoDesc)md.setAttribute("content",S().seoDesc);
  $("footer").innerHTML='<div class="wordmark">'+brandHTML()+"</div>"+
   '<p class="tagline" style="margin-bottom:18px">'+S().tagline+"</p>"+
-  '<a class="subbtn" href="'+esc(S().youtube)+'" target="_blank" rel="noopener">▶ Subscribe on YouTube</a>'+
+  /* Subscribe + social hamesha EXTERNAL khulte hain (target=_blank —
+     YouTube/Instagram/Facebook app ya browser). Sirf reference video
+     in-app play hota hai, ye links in-app kabhi nahi khulte. */
+  '<a class="subbtn" href="'+esc(S().youtube)+'" target="_blank" rel="noopener noreferrer">▶ Subscribe on YouTube</a>'+
   '<nav class="footlinks" aria-label="Footer"><a href="#/">Home</a><a href="#/prompts">All Prompts</a><a href="#/prompts?type=free">Free</a><a href="#/prompts?type=premium">Premium</a>'+(adm?"":'<a href="#/join">Join</a>')+(loggedIn?'<a href="#/me">Me</a>':'<a href="#/join">Sign Up</a>')+(adm?'<a href="#/admin">Admin</a>':"")+'</nav>'+
-  '<div class="socials"><a href="'+esc(S().youtube)+'" target="_blank" rel="noopener" aria-label="YouTube">YT</a>'+
-  '<a href="'+esc(S().instagram)+'" target="_blank" rel="noopener" aria-label="Instagram">IG</a>'+
-  '<a href="'+esc(S().facebook)+'" target="_blank" rel="noopener" aria-label="Facebook">FB</a></div>'+
+  '<div class="socials"><a href="'+esc(S().youtube)+'" target="_blank" rel="noopener noreferrer" aria-label="YouTube">YT</a>'+
+  '<a href="'+esc(S().instagram)+'" target="_blank" rel="noopener noreferrer" aria-label="Instagram">IG</a>'+
+  '<a href="'+esc(S().facebook)+'" target="_blank" rel="noopener noreferrer" aria-label="Facebook">FB</a></div>'+
   '<p class="copy">© 2026 '+esc(S().siteName)+" • Made by MrAarif<br>Free prompts for everyone, premium prompts for members.</p>";
 }
 /* Recent = sabse latest uploaded prompts pehle. Supabase prompts ki
@@ -1899,11 +1963,16 @@ function detailHTML(p){
  var rel=DB.prompts.filter(function(x){return x.category===p.category&&x.id!==p.id}).slice(0,2);
  var body;
  if(p.type==="free"||(isUnlocked(p)&&(p.prompt||p.sbId))){
-  /* Download strip sirf unlocked prompt par hai — free par hamesha,
-     premium par sirf approved/admin ko. Locked premium wale branch
-     me ye button banta hi nahi. */
+  /* Download strip sirf tab hai jab admin ne is prompt ke liye
+     Skill ZIP link add kiya ho (jaise Zack D skill zip) — aur sirf
+     unlocked prompt par (free, ya premium approved/coupon/admin).
+     Zip link na ho to download button banta hi nahi, sirf Copy
+     Skill File rehta hai. Auto-generated .md download hata diya hai. */
+  var zipBtn=(p.skillZip&&String(p.skillZip).trim())
+   ?'<button type="button" class="skilldl" id="skillDlBtn" aria-label="Download skill file (.zip)"><span class="skilldl-ic" aria-hidden="true">⬇</span><span class="skilldl-label">Download Skill File (.zip)</span><span class="skilldl-ext" aria-hidden="true">.ZIP</span></button>'
+   :"";
   body='<div class="panel"><h2>📋 Full <span>Skill File</span></h2><p class="hint" style="margin:0 0 14px">'+esc(p.desc)+'</p>'+
-   '<button type="button" class="skilldl" id="skillDlBtn" aria-label="Download skill file (.md)"><span class="skilldl-ic" aria-hidden="true">⬇</span><span class="skilldl-label">Download Skill File (.md)</span><span class="skilldl-ext" aria-hidden="true">.MD</span></button>'+
+   zipBtn+
    '<div class="promptbox" id="promptText"'+(p.prompt?"":' data-sbload="'+p.id+'"')+'>'+esc(p.prompt||"Loading premium skill file...")+"</div>"+
    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="pillbtn green" id="copyBtn">📋 Copy Skill File</button>'+
    '</div></div>';
@@ -1978,7 +2047,8 @@ function joinHTML(ctxId,openCoupon){
  var main="";
  if(!loggedIn){
   main='<div class="loginwrap"><div class="formcard"><h2>Login / <span>Create Account</span></h2><p class="sub">'+
-  (ctx?"Log in first — after login you will come back to this page, where you can <b>"+subscribeLabel()+"</b> or <b>Use Coupon Code</b> to unlock only this prompt."
+  (ctx&&openCoupon?"Log in first — after login you will go straight back to this prompt, where you can apply your <b>coupon code</b> to unlock only this prompt."
+   :ctx?"Log in first — after login you will come back to this page, where you can <b>"+subscribeLabel()+"</b> or <b>Use Coupon Code</b> to unlock only this prompt."
       :"First log in or create your free account. After login, the subscription page with the payment QR will open.")+'</p>'+ctxBox+
   '<label class="fl" for="mEmail">Email</label><input class="inp" id="mEmail" type="email" placeholder="your@email.com" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email">'+
   '<label class="fl" for="mPass">Password</label><input class="inp" id="mPass" type="password" placeholder="••••••••" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">'+
@@ -2330,7 +2400,7 @@ function catOptionsHTML(selected){
   DB.categories.map(function(c){return '<option value="'+esc(c.name)+'" '+(c.name===selected?"selected":"")+">"+esc(c.name)+"</option>"}).join("");
 }
 function promptForm(p){
- var isNew=!p; p=p||{title:"",category:DB.categories[0]?DB.categories[0].name:"",type:"free",desc:"",prompt:"",cover:"",refImages:[],video:""};
+ var isNew=!p; p=p||{title:"",category:DB.categories[0]?DB.categories[0].name:"",type:"free",desc:"",prompt:"",cover:"",refImages:[],video:"",skillZip:""};
  openModal('<button class="x" data-close aria-label="Close">✕</button><h3>'+(isNew?"New <span>Prompt</span>":"Edit <span>Prompt</span>")+"</h3>"+
  '<label class="fl">Title *</label><input class="inp" id="fTitle" value="'+esc(p.title)+'" placeholder="Write the prompt title">'+
  '<div class="two"><div><label class="fl">Category *</label><select class="inp" id="fCat">'+
@@ -2360,11 +2430,15 @@ function promptForm(p){
  '<button class="smallbtn" id="addRef" type="button" style="margin-top:10px">+ Add Reference Image</button>'+
  '<label class="fl" for="fVideo">Reference Video (YouTube Link)</label><input class="inp" id="fVideo" type="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" value="'+esc(p.video||"")+'" placeholder="https://www.youtube.com/watch?v=... or https://youtube.com/shorts/...">'+
  '<p class="hint" style="margin-top:8px">This video shows on the prompt page, below the prompt copy section. Paste any YouTube link — watch, youtu.be or Shorts. Leave empty to hide the Reference Video section.</p>'+
+ '<label class="fl" for="fSkillZip">Skill ZIP File Link (optional)</label><input class="inp" id="fSkillZip" type="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" value="'+esc(p.skillZip||"")+'" placeholder="https://.../skill-file.zip">'+
+ '<p class="hint" id="fSkillZipHint" style="margin-top:8px">Poora skill package <b>.zip</b> me upload karke uska <b>direct download link</b> yahan paste karo (jaise Zack D skill zip — Supabase Storage / GitHub Release jaisa direct .zip link best hai). Link hoga tabhi prompt page par <b>Download Skill File (.zip)</b> button dikhega; <b>khaali chhodoge to koi download button nahi dikhega, sirf Copy Skill File rahega.</b></p>'+
  '<label class="fl">Short Description</label><textarea class="inp" id="fDesc" rows="2" placeholder="1-2 lines shown on the card">'+esc(p.desc)+"</textarea>"+
  '<label class="fl">Full Prompt Text *</label><textarea class="inp" id="fPrompt" rows="9" placeholder="Write the full prompt here that the user will copy...">'+esc(p.prompt)+"</textarea>"+
  '<div class="err" id="fErr">Both title and prompt are required.</div>'+
  '<button class="pillbtn" id="fSave" style="width:100%;margin-top:20px;padding:15px">💾 '+(isNew?"Publish Prompt":"Save Changes")+"</button>");
  editingId=isNew?null:p.id;
+ if(skillZipColumnMissing){var zh=$("fSkillZipHint");
+  if(zh)zh.innerHTML="⚠️ <b>skill_zip_url</b> column abhi Supabase me nahi hai (free prompt ke liye <b>prompts</b> table, premium ke liye <b>premium_bodies</b> table) — zip link tab tak save nahi hoga. Pehle Supabase SQL Editor me ye chalao: <b>alter table prompts add column if not exists skill_zip_url text; alter table premium_bodies add column if not exists skill_zip_url text;</b> Phir yahan link paste karke Save dabao. Tab tak prompt page par sirf Copy dikhega, download button nahi.";}
  /* ---- coupon section state ----
     Existing prompt edit ho raha hai to uska coupon Supabase se load
     hokar form me dikhta hai (code badal bhi sakte ho). Admin ne load
@@ -2433,7 +2507,19 @@ function promptForm(p){
   if(!p.refImagesLoaded)
    sbFetchRefImages(p).then(function(imgs){
     var rowsEl=$("refRows");if(!rowsEl||!imgs.length)return;
-    rowsEl.innerHTML="";imgs.forEach(addRefRow);}).catch(function(){});}
+    rowsEl.innerHTML="";imgs.forEach(addRefRow);}).catch(function(){});
+  /* Existing Skill ZIP link form me load karo (admin ne type karna
+     shuru kar diya ho to overwrite nahi). Column hi na ho to hint me
+     column banane ka note + SQL dikhao. */
+  var zipDirty=false;
+  var zipInp=$("fSkillZip");
+  if(zipInp)zipInp.addEventListener("input",function(){zipDirty=true;});
+  sbFetchSkillZip(p).then(function(z){
+   var inp=$("fSkillZip");if(inp&&!zipDirty)inp.value=z||"";})
+  .catch(function(e){
+   var hint=$("fSkillZipHint");
+   if(hint&&isMissingZipColumn(e))
+    hint.innerHTML="⚠️ <b>skill_zip_url</b> column abhi Supabase me nahi hai (free prompt ke liye <b>prompts</b> table, premium ke liye <b>premium_bodies</b> table) — zip link tab tak save nahi hoga. Pehle Supabase SQL Editor me ye chalao: <b>alter table prompts add column if not exists skill_zip_url text; alter table premium_bodies add column if not exists skill_zip_url text;</b> Phir yahan link paste karke Save dabao. Tab tak prompt page par sirf Copy dikhega, download button nahi.";});}
  function addRefRow(v){
   var row=document.createElement("div");row.className="refrow";
   row.innerHTML='<input class="inp refImgInput" type="url" placeholder="https://... reference image URL" value="'+esc(v||"")+'">'+
@@ -2470,8 +2556,10 @@ function promptForm(p){
   if(!$("fCat").value){er0.textContent="Please select a category from the dropdown — or add a new category above.";er0.style.display="block";return}
   var vid=$("fVideo").value.trim();
   if(vid&&!youtubeId(vid)){er0.textContent="Reference Video me sahi YouTube link daalo (watch / youtu.be / Shorts) — ya field khaali chhod do.";er0.style.display="block";$("fVideo").focus();return}
+  var zipUrl=$("fSkillZip").value.trim();
+  if(zipUrl&&!/^https?:\/\/[^\s]+$/i.test(zipUrl)){er0.textContent="Skill ZIP File Link me sahi direct .zip link daalo (https://... se shuru) — ya field khaali chhod do, phir sirf Copy dikhega.";er0.style.display="block";$("fSkillZip").focus();return}
   var data={title:t,category:$("fCat").value,type:$("fType").value,
-   cover:$("fCover").value.trim(),refImages:Array.prototype.map.call(document.querySelectorAll('.refImgInput'),function(x){return x.value.trim()}).filter(Boolean),video:$("fVideo").value.trim(),desc:$("fDesc").value.trim(),prompt:pr,
+   cover:$("fCover").value.trim(),refImages:Array.prototype.map.call(document.querySelectorAll('.refImgInput'),function(x){return x.value.trim()}).filter(Boolean),video:$("fVideo").value.trim(),skillZip:zipUrl,desc:$("fDesc").value.trim(),prompt:pr,
    updated:new Date().toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})};
   /* Coupon sirf Premium prompt ke liye hai — Free select hai to
      section hidden rehta hai aur coupon fields bilkul ignore hote
@@ -2495,7 +2583,7 @@ function promptForm(p){
   var editing=null;DB.prompts.forEach(function(x){if(x.id===editingId)editing=x});
   if(sbToken()){
    var btn=$("fSave");btn.disabled=true;btn.textContent="⏳ Saving to Supabase...";
-   var promptSaved=false;
+   var promptSaved=false,zipSaveFailed=false;
    /* 1) Existing coupon load na hua ho to save se pehle dobara try.
       Code set hai aur load phir bhi fail = prompt publish nahi hoga,
       taaki bina coupon ke chup-chaap live na ho jaye. Code khaali
@@ -2515,6 +2603,7 @@ function promptForm(p){
     return sbSavePrompt(data,editing);
    }).then(function(saved){
     promptSaved=true;
+    if(saved.zipColumnMissing)zipSaveFailed=true;
     if(editingId)DB.prompts=DB.prompts.map(function(x){return x.id===editingId?saved:x});
     else DB.prompts.unshift(saved);
     editingId=saved.id;save();
@@ -2523,6 +2612,8 @@ function promptForm(p){
     btn.textContent="⏳ Coupon save ho raha hai...";
     return sbSyncPromptCoupon(saved,coupon,couponState);
    }).then(function(action){
+    if(zipSaveFailed)
+     throw new Error("ZIP_COLUMN_MISSING");
     closeModal();
     if(action==="created")toast("🟢 Published live — 🎟️ Coupon "+coupon.code+" is prompt ke liye set ho gaya!");
     else if(action==="updated")toast("🟢 Saved live — 🎟️ Coupon "+coupon.code+" update ho gaya!");
@@ -2531,7 +2622,9 @@ function promptForm(p){
     render();
    }).catch(function(e){btn.disabled=false;btn.textContent="💾 Save Again";
     var er=$("fErr");er.style.display="block";
-    er.textContent=promptSaved
+    er.textContent=zipSaveFailed
+     ?"⚠️ Prompt save ho gaya hai, lekin Skill ZIP link save nahi hua — Supabase me skill_zip_url column abhi nahi hai (free = prompts table, premium = premium_bodies table). SQL Editor me chalao: alter table prompts add column if not exists skill_zip_url text; alter table premium_bodies add column if not exists skill_zip_url text; — phir yahi form me dobara Save dabao (prompt dobara nahi banega, wahi update hoga). Tab tak download button nahi dikhega, sirf Copy rahega."
+     :promptSaved
      ?"⚠️ Prompt save ho gaya hai, lekin coupon save nahi hua: "+e.message+" Code theek karke phir Save dabao — prompt dobara nahi banega, wahi update hoga."
      :"❌ Save nahi hua: "+e.message;
     if(isPremium&&coupon.code&&/coupon/i.test(e.message))$("fCouponCode").focus();});
@@ -2780,81 +2873,91 @@ function downloadRefImage(b){
    done();
    openRefPreviewSheet(url,b);});});
 }
-/* Poora prompt ek .md skill file ki tarah in-app download karo:
-   upar frontmatter (name/description), phir pehli heading, phir
-   poora skill-file text jaisa page par dikh raha hai. File ka naam
-   "<Prompt Title> Skill by MrAarif.md" format me banta hai, jaise
-   "Maa Ka Phone Call Skill by MrAarif.md" — aur andar ki heading
-   bhi bilkul wahi naam hoti hai. Title me pehle se "Skill File by
-   MrAarif" jaisa kuch ho to duplicate nahi hota, title waisa hi
-   rehta hai (jaise Zack D Style wala premium prompt). Sirf isi ek
-   prompt ki file download hoti hai, blob + save sheet se yahin
-   page/app ke andar — external browser kabhi nahi khulta. */
+/* Skill ZIP download: sirf tab chalta hai jab admin ne is prompt ke
+   liye zip link add kiya ho (button hi tabhi banta hai). Zip yahin
+   fetch hokar blob banti hai aur in-app save sheet / isi page se
+   download hoti hai — external browser kabhi nahi khulta, bilkul
+   reference image download ki tarah. Host CORS se fetch rok de to
+   in-app sheet me Retry + Copy ZIP Link milta hai, bahar redirect
+   phir bhi nahi hota. Auto-generated .md file ab nahi banti. */
+function skillZipFilename(p,url){
+ var base="";
+ try{
+  var path=String(url||"").split(/[?#]/)[0];
+  base=decodeURIComponent(path.split("/").pop()||"");
+ }catch(e){}
+ if(/\.zip$/i.test(base))return base.replace(/[\\/:*?"<>|]/g,"-").slice(0,140);
+ return slugify(p.title||"skill-file")+"-skill.zip";}
+function openZipFallbackSheet(url,filename,retryBtn){
+ openModal('<button class="x" data-close aria-label="Close">✕</button>'+
+  '<div class="savesheet"><h3>⬇ Save <span>Skill ZIP</span></h3>'+
+  '<div class="savefile" aria-hidden="true">📦</div>'+
+  '<div class="savename">'+esc(filename)+'</div>'+
+  '<p class="savehint">Download yahan se direct nahi ho paya (file host ne roka). <b>Try Download Again</b> dabao, ya ZIP link copy karke browser me paste karke download kar lo.</p>'+
+  '<div class="saveactions">'+
+  '<button type="button" class="pillbtn green" id="zipRetryBtn">↻ Try Download Again</button>'+
+  '<button type="button" class="pillbtn ghost" id="zipCopyBtn">📋 Copy ZIP Link</button>'+
+  '</div></div>');
+ bindModal();
+ var r=$("zipRetryBtn");
+ if(r)r.onclick=function(){closeModal();if(retryBtn)downloadSkillFile(retryBtn)};
+ var c=$("zipCopyBtn");
+ if(c)c.onclick=function(){
+  function done(){c.textContent="✅ Link Copied!";toast("📋 ZIP link copied")}
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+   navigator.clipboard.writeText(url).then(done,function(){fallback()});
+  else fallback();
+  function fallback(){var ta=document.createElement("textarea");ta.value=url;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();done()}};}
 function downloadSkillFile(btn){
  var p=detailPrompt;
- if(!p){toast("Skill file not available");return}
- var box=$("promptText");
- var txt=String(p.prompt||(box?box.textContent:"")||"").trim();
- if(!txt||txt.indexOf("Loading premium skill file")===0){
-  toast("⏳ Skill file is still loading — try again in a moment");return}
- if(txt.indexOf("Premium skill file could not load")===0){
-  toast("❌ Skill file could not load — reopen the page and try again");return}
- /* Naam = "<Prompt Title> Skill by MrAarif". Title me pehle se
-    "Skill File by MrAarif" (ya Skill by MrAarif) ho to title waisa
-    hi; title sirf "by MrAarif" par khatm ho to beech me Skill jud
-    jata hai, taaki "by MrAarif" do baar na aaye. */
- var title=String(p.title||"Skill File").trim();
- var name;
- if(/skill(\s+file)?\s+by\s+mraarif/i.test(title))name=title;
- else if(/\sby\s+mraarif\s*$/i.test(title))
-  name=title.replace(/\sby\s+mraarif\s*$/i," Skill by MrAarif");
- else name=title+" Skill by MrAarif";
- var slug=slugify(name);
- /* File naam me spaces waise hi rehte hain; sirf file-system me na
-    chalne wale character (jaise title ka colon) " - " ban jate hain. */
- var fileBase=name
-  .replace(/\s*[\\\/:*?"<>|]\s*/g," - ")
-  .replace(/\s+/g," ")
-  .replace(/^[\s-]+|[\s-]+$/g,"")
-  .slice(0,140).replace(/[\s-]+$/,"")||"Skill by MrAarif";
- var filename=fileBase+".md";
- var heading="# "+name;
- var content="---\nname: "+slug+"\ndescription: "+
-  JSON.stringify(String(p.desc||p.title||"MrAarif Prompts skill file").trim())+
-  "\n---\n\n"+(txt.indexOf(heading)===0?"":heading+"\n\n")+txt+"\n";
- var blob=new Blob([content],{type:"text/markdown;charset=utf-8"});
- saveBlobInApp(blob,filename,{copyText:content,title:filename});
+ var raw=p&&p.skillZip?String(p.skillZip).trim():"";
+ if(!raw){toast("Skill ZIP file not available");return}
+ if(btn.disabled)return;
+ var url=refFetchUrl(raw);
+ var filename=skillZipFilename(p,raw);
+ var oldLabel=btn.innerHTML;
+ btn.disabled=true;
+ var lbl=btn.querySelector(".skilldl-label");
+ if(lbl)lbl.textContent="Downloading ZIP...";
+ function done(){btn.disabled=false;btn.innerHTML=oldLabel}
+ fetch(url,{mode:"cors",credentials:"omit",cache:"force-cache"})
+ .then(function(r){
+  if(!r.ok)throw new Error("http "+r.status);
+  return r.blob();})
+ .then(function(blob){
+  if(!blob||!blob.size)throw new Error("empty");
+  var out=blob.type==="application/zip"?blob:new Blob([blob],{type:"application/zip"});
+  done();
+  saveBlobInApp(out,filename,{title:filename});})
+ .catch(function(){
+  done();
+  openZipFallbackSheet(raw,filename,btn);});
 }
 /* Popup sirf locked premium detail page ke "Use Coupon Code" button
    par khulta hai (card ka "Join to Unlock" seedha detail page kholta
    hai). Popup me sirf coupon code input + Apply button hai — Subscribe
-   button ya kuch aur nahi. Login na ho to pehle login form aata hai;
-   login ke baad wahi coupon popup khul jata hai. Sahi code par popup
-   band aur wahi prompt unlock; galat code par error popup me hi. */
+   button ya kuch aur nahi. Login na ho to alag chhota popup form
+   NAHI aata: wahi normal Login / Create Account interface khulta hai
+   (#/join, centre se upar wala card), aur login ke baad user wapas
+   isi prompt par aakar coupon popup me code daalta hai. Sahi code
+   par popup band aur wahi prompt unlock; galat code par error popup
+   me hi. */
 function openUnlockPopup(pid){
  var p=null;DB.prompts.forEach(function(x){if(x.id===pid)p=x});
  if(!p||p.type!=="premium"){location.hash="#/join"+(pid&&pid!=="1"?"?prompt="+encodeURIComponent(pid):"");return}
  if(isUnlocked(p)){location.hash="#/prompt/"+encodeURIComponent(p.id);return}
- var loggedIn=!!sbToken();
- var main;
- if(!loggedIn){
-  main='<div class="poplogin"><label class="fl" for="popEmail">Email</label>'+
-  '<input class="inp" id="popEmail" type="email" placeholder="your@email.com" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email">'+
-  '<label class="fl" for="popPass">Password</label>'+
-  '<input class="inp" id="popPass" type="password" placeholder="••••••••" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">'+
-  '<div class="err" id="popAuthErr"></div>'+
-  '<button type="button" class="pillbtn" id="popLogin">Log In</button>'+
-  '<button type="button" class="pillbtn ghost" id="popRegister">Create New Account</button></div>';
- }else{
-  main='<div class="couponrow"><input class="inp" id="popCouponInput" type="text" placeholder="ENTER COUPON CODE" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Coupon code">'+
+ if(!sbToken()){
+  try{localStorage.setItem("mraarif_coupon_return",p.id)}catch(e){}
+  location.hash="#/join?prompt="+encodeURIComponent(p.id)+"&coupon=1";
+  return;}
+ var main='<div class="couponrow"><input class="inp" id="popCouponInput" type="text" placeholder="ENTER COUPON CODE" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Coupon code">'+
   '<button type="button" class="pillbtn green" id="popCouponBtn">🎟️ Apply Coupon</button></div>'+
   '<div class="err" id="popCouponErr"></div>';
- }
- openModal('<button class="x" data-close aria-label="Close">✕</button><div class="unlockpop"><h3>'+(loggedIn?"🎟️ Use <span>Coupon Code</span>":"Log <span>In</span>")+'</h3>'+main+'</div>');
+ openModal('<button class="x" data-close aria-label="Close">✕</button><div class="unlockpop"><h3>🎟️ Use <span>Coupon Code</span></h3>'+main+'</div>');
  var modal=$("modal");
  modal.style.maxWidth="440px";
  modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");
- modal.setAttribute("aria-label",loggedIn?"Use coupon code":"Log in");
+ modal.setAttribute("aria-label","Use coupon code");
  bindModal();
  function onThisDetail(){
   var hash=location.hash||"";
@@ -2884,52 +2987,8 @@ function openUnlockPopup(pid){
  if(cbtn)cbtn.onclick=applyPopCoupon;
  if(cinp)cinp.addEventListener("keydown",function(ev){
   if(ev.key==="Enter"){ev.preventDefault();applyPopCoupon();}});
- /* popup ke andar login — login ke baad usi prompt ka popup continue */
- var pl=$("popLogin"),pr=$("popRegister"),popAuthBusy=false;
- function doPopAuth(mode){
-  if(popAuthBusy)return;
-  var emEl=$("popEmail"),pwEl=$("popPass");
-  if(!emEl||!pwEl)return;
-  var em=normEmail(emEl.value),pw=pwEl.value,er=$("popAuthErr");
-  function fail(m){if(er){er.style.display="block";er.textContent="❌ "+m}else toast("❌ "+m)}
-  if(er)er.style.display="none";
-  if(!em||!pw){fail("Enter both email and password.");return}
-  var admin=isAdminEmail(em);
-  if(mode==="register"&&!admin&&pw.length<6){fail("Password must be at least 6 characters.");return}
-  popAuthBusy=true;
-  if(pl)pl.disabled=true;if(pr)pr.disabled=true;
-  var btn=(mode==="register"&&!admin)?pr:pl;
-  if(btn)btn.textContent="⏳ Please wait...";
-  var req=(admin||mode==="login")?sbLogin(em,pw):sbRegister(em,pw);
-  req.then(function(){
-   sessionRestoreAttempts=0;lastRestoreRefreshToken="";
-   if(isAdmin()){
-    closeModal();mySub=null;mySubLoaded=true;
-    toast("👑 Welcome back!");location.hash="#/admin";render();return null;}
-   return Promise.all([fetchMySub(),fetchMyUnlocks()]).then(function(){
-    var y=currentScrollY(); /* popup khula hai, bg locked hai — asli position yahi hai (window.scrollY ab 0 hai) */
-    render(y); /* header/cards login state update — modal #app ke bahar hai */
-    if(isUnlocked(p)){
-     closeModal();
-     toast("🔓 Welcome back! This prompt is unlocked.");
-     if(onThisDetail())render(y);
-     else location.hash="#/prompt/"+encodeURIComponent(p.id);
-    }else{
-     toast("✅ Logged in — now apply your coupon code.");
-     openUnlockPopup(p.id);}});})
-  .catch(function(e){
-   popAuthBusy=false;
-   if(pl){pl.disabled=false;pl.textContent="Log In";}
-   if(pr){pr.disabled=false;pr.textContent="Create New Account";}
-   fail(sbErrText(e));});}
- if(pl)pl.onclick=function(){doPopAuth("login")};
- if(pr)pr.onclick=function(){doPopAuth("register")};
- ["popEmail","popPass"].forEach(function(id){
-  var inp=$(id);if(inp)inp.addEventListener("keydown",function(ev){
-   if(ev.key==="Enter"){ev.preventDefault();doPopAuth("login");}});});
  setTimeout(function(){
-  var f=cinp||$("popEmail");
-  if(f){try{f.focus({preventScroll:true})}catch(e){f.focus()}}},60);
+  if(cinp){try{cinp.focus({preventScroll:true})}catch(e){cinp.focus()}}},60);
 }
 function bind(){
  initRefPlayers();
@@ -2977,6 +3036,13 @@ function bind(){
  if(detailPrompt&&detailPrompt.sbId&&(location.hash||"").indexOf("#/prompt/")===0){
   var dp=detailPrompt;
   if(dp.type==="free"||isUnlocked(dp)){
+   if(dp.sbId&&!dp.skillZipLoaded&&!dp.skillZipLoading){
+    dp.skillZipLoading=true;
+    var hadZip=!!(dp.skillZip&&String(dp.skillZip).trim());
+    sbFetchSkillZip(dp).then(function(z){
+     dp.skillZipLoading=false;
+     if(!!z!==hadZip&&(location.hash||"").indexOf("#/prompt/")===0)render(window.scrollY);})
+    .catch(function(){dp.skillZipLoading=false;});}
    if(!dp.refImagesLoaded&&!dp.refImagesLoading){
     dp.refImagesLoading=true;
     sbFetchRefImages(dp).then(function(imgs){
@@ -3038,6 +3104,15 @@ function bind(){
     toast("🔓 Welcome back! Premium is unlocked.");
     location.hash="#/prompt/"+encodeURIComponent(ctxId);
     render();return;}
+   if(ctxId&&(hashQs.get("coupon")==="1"||back)){
+    /* Use Coupon Code se login karwaya tha: login ke baad wapas
+       usi prompt par, coupon popup khula hua — code yahin daalo */
+    var cp=null;DB.prompts.forEach(function(x){if(x.id===ctxId)cp=x});
+    location.hash="#/prompt/"+encodeURIComponent(ctxId);
+    render();
+    if(cp&&isUnlocked(cp))toast("🔓 Welcome back! This prompt is unlocked.");
+    else{toast("✅ Logged in — now apply your coupon code.");openUnlockPopup(ctxId);}
+    return;}
    if(ctxId){
     /* login ke baad wapas isi Unlock page par — upar Subscribe,
        neeche Use Coupon Code, dono options yahin milenge */
