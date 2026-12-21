@@ -280,6 +280,18 @@ section.block{padding:clamp(24px,4.5vw,38px) 0 6px;position:relative}
 .panel h2{font-size:20px;margin-bottom:10px}
 .panel h2 span{background:var(--headGrad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .promptbox{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:clamp(14px,3vw,18px);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:15px;max-height:480px;overflow:auto}
+/* skill file download: prompt box ke theek upar ek hi line ki chhoti
+   si strip — black gradient bar (category chips jaisa), laal circle
+   me download icon, right me .MD chip. Text kabhi wrap nahi hota. */
+.skilldl{display:flex;align-items:center;gap:11px;width:100%;min-height:50px;margin:0 0 12px;padding:7px 14px 7px 8px;background:linear-gradient(120deg,#2e2e2e,#141414 55%,#000);border:1px solid rgba(239,68,68,.45);border-radius:999px;color:#fff;text-align:left;box-shadow:0 8px 20px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.16);transition:filter .2s ease,transform .15s ease;-webkit-tap-highlight-color:transparent}
+.skilldl:hover{filter:brightness(1.18)}
+.skilldl:active{transform:scale(.985)}
+.skilldl:disabled{opacity:.65;cursor:wait}
+.skilldl-ic{width:36px;height:36px;border-radius:50%;background:var(--btnGrad);color:#fff;display:grid;place-items:center;font-size:16px;font-weight:900;flex:none;box-shadow:0 6px 16px rgba(220,38,38,.42)}
+.skilldl-label{flex:1;min-width:0;font-weight:800;font-size:14.5px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skilldl-ext{flex:none;font-size:11px;font-weight:900;letter-spacing:.07em;border:1.5px solid rgba(255,255,255,.55);border-radius:999px;padding:4px 10px}
+@media(max-width:400px){.skilldl-label{font-size:13.5px}.skilldl{gap:9px;padding-right:11px}}
+@media(prefers-reduced-motion:reduce){.skilldl{transition:none}.skilldl:active{transform:none}}
 .lockwrap{position:relative;border-radius:18px;overflow:hidden}
 .blurbox{filter:blur(7px);user-select:none;pointer-events:none}
 .lockcard{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.38);padding:16px;overflow:auto}
@@ -1575,11 +1587,20 @@ function refImagesHTML(p){
   '<button type="button" class="pillbtn green dlbtn" data-dlidx="'+i+'" data-dlname="'+esc(slugify(p.title)+"-reference-"+(i+1))+'">⬇ Download Image '+(imgs.length>1?(i+1):"")+'</button></figure>';
  }).join("")+'</div><p class="hint" style="text-align:center;margin-top:12px">Use these reference images with the skill file for the best result.</p>';
 }
+/* Download Skill File button ke liye current detail prompt yahan
+   rakha jata hai (detailRefImages jaisa hi pattern) — premium body
+   load hone par p.prompt bhar jata hai, download wahi uthata hai. */
+var detailPrompt=null;
 function detailHTML(p){
+ detailPrompt=p;
  var rel=DB.prompts.filter(function(x){return x.category===p.category&&x.id!==p.id}).slice(0,2);
  var body;
  if(p.type==="free"||(isApproved()&&(p.prompt||p.source==="supabase"))){
+  /* Download strip sirf unlocked prompt par hai — free par hamesha,
+     premium par sirf approved/admin ko. Locked premium wale branch
+     me ye button banta hi nahi. */
   body='<div class="panel"><h2>📋 Full <span>Skill File</span></h2><p class="hint" style="margin:0 0 14px">'+esc(p.desc)+'</p>'+
+   '<button type="button" class="skilldl" id="skillDlBtn" aria-label="Download skill file (.md)"><span class="skilldl-ic" aria-hidden="true">⬇</span><span class="skilldl-label">Download Skill File (.md)</span><span class="skilldl-ext" aria-hidden="true">.MD</span></button>'+
    '<div class="promptbox" id="promptText"'+(p.prompt?"":' data-sbload="'+p.id+'"')+'>'+esc(p.prompt||"Loading premium skill file...")+"</div>"+
    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="pillbtn green" id="copyBtn">📋 Copy Skill File</button>'+
    '</div></div>';
@@ -1999,7 +2020,11 @@ function dataUriBlob(url){
  }
  return new Blob([bytes],{type:type});
 }
-function saveImageBlob(blob,filename){
+/* Blob ko file ki tarah save karo (reference image aur .md skill
+   file dono ke liye): aam browser/Android par seedha download,
+   iPhone par share sheet (Save to Files) kyunki wahan anchor
+   download hamesha kaam nahi karta; share fail ho to download. */
+function saveBlobDownload(blob,filename){
  function anchorSave(){
   var obj=URL.createObjectURL(blob),a=document.createElement("a");
   a.href=obj;a.download=filename;a.rel="noopener";
@@ -2042,7 +2067,7 @@ function downloadRefImage(b){
   if(!blob||!blob.size)throw new Error("empty image");
   var t=String(blob.type||"").toLowerCase();
   if(t.indexOf("text/html")===0||t.indexOf("application/json")===0)throw new Error("not an image");
-  return saveImageBlob(blob,name+"."+imgExt(blob.type,url));
+  return saveBlobDownload(blob,name+"."+imgExt(blob.type,url));
  }
  var work;
  if(/^data:/i.test(url)){
@@ -2053,6 +2078,63 @@ function downloadRefImage(b){
  }
  work.then(function(how){done(how==="shared"?"⬇ Image ready — tap Save Image":"⬇ Image downloaded")},
   function(e){if(e&&e.name==="AbortError")done("");else fail()});
+}
+/* Poora prompt ek .md skill file ki tarah download karo: upar
+   frontmatter (name/description), phir pehli heading, phir poora
+   skill-file text jaisa page par dikh raha hai. File ka naam
+   "<Prompt Title> Skill by MrAarif.md" format me banta hai, jaise
+   "Maa Ka Phone Call Skill by MrAarif.md" — aur andar ki heading
+   bhi bilkul wahi naam hoti hai. Title me pehle se "Skill File by
+   MrAarif" jaisa kuch ho to duplicate nahi hota, title waisa hi
+   rehta hai (jaise Zack D Style wala premium prompt). Sirf isi ek
+   prompt ki file download hoti hai. */
+function downloadSkillFile(btn){
+ var p=detailPrompt;
+ if(!p){toast("Skill file not available");return}
+ var box=$("promptText");
+ var txt=String(p.prompt||(box?box.textContent:"")||"").trim();
+ if(!txt||txt.indexOf("Loading premium skill file")===0){
+  toast("⏳ Skill file is still loading — try again in a moment");return}
+ if(txt.indexOf("Premium skill file could not load")===0){
+  toast("❌ Skill file could not load — reopen the page and try again");return}
+ /* Naam = "<Prompt Title> Skill by MrAarif". Title me pehle se
+    "Skill File by MrAarif" (ya Skill by MrAarif) ho to title waisa
+    hi; title sirf "by MrAarif" par khatm ho to beech me Skill jud
+    jata hai, taaki "by MrAarif" do baar na aaye. */
+ var title=String(p.title||"Skill File").trim();
+ var name;
+ if(/skill(\s+file)?\s+by\s+mraarif/i.test(title))name=title;
+ else if(/\sby\s+mraarif\s*$/i.test(title))
+  name=title.replace(/\sby\s+mraarif\s*$/i," Skill by MrAarif");
+ else name=title+" Skill by MrAarif";
+ var slug=slugify(name);
+ /* File naam me spaces waise hi rehte hain; sirf file-system me na
+    chalne wale character (jaise title ka colon) " - " ban jate hain. */
+ var fileBase=name
+  .replace(/\s*[\\/:*?"<>|]\s*/g," - ")
+  .replace(/\s+/g," ")
+  .replace(/^[\s-]+|[\s-]+$/g,"")
+  .slice(0,140).replace(/[\s-]+$/,"")||"Skill by MrAarif";
+ var filename=fileBase+".md";
+ var heading="# "+name;
+ var content="---\nname: "+slug+"\ndescription: "+
+  JSON.stringify(String(p.desc||p.title||"MrAarif Prompts skill file").trim())+
+  "\n---\n\n"+(txt.indexOf(heading)===0?"":heading+"\n\n")+txt+"\n";
+ var label=btn?btn.querySelector(".skilldl-label"):null;
+ var oldLabel=label?label.textContent:"";
+ if(btn)btn.disabled=true;
+ if(label)label.textContent="⏳ Preparing skill file...";
+ function restore(){if(btn)btn.disabled=false;if(label)label.textContent=oldLabel}
+ var blob;
+ try{blob=new Blob([content],{type:"text/markdown;charset=utf-8"})}
+ catch(e){restore();toast("❌ Download is not supported in this browser");return}
+ saveBlobDownload(blob,filename).then(function(how){
+  restore();
+  toast(how==="shared"?"⬇ Skill file ready — tap Save to Files":"⬇ Skill file downloaded (.md)");
+ },function(e){
+  restore();
+  if(!(e&&e.name==="AbortError"))toast("❌ Download blocked — try again or use Copy Skill File");
+ });
 }
 function bind(){
  document.querySelectorAll("[data-open]").forEach(function(b){b.onclick=function(){location.hash="#/prompt/"+b.getAttribute("data-open")}});
@@ -2094,6 +2176,7 @@ function bind(){
  if(sbl){var lp=null;DB.prompts.forEach(function(x){if(x.id===sbl.getAttribute("data-sbload"))lp=x});
   if(lp)sbFetchPremium(lp).then(function(t){sbl.textContent=t})
    .catch(function(e){sbl.textContent="Premium skill file could not load. Check your member login and reopen the page. ("+e.message+")"});}
+ var sdb=$("skillDlBtn");if(sdb)sdb.onclick=function(){downloadSkillFile(sdb)};
  var cb=$("copyBtn");if(cb)cb.onclick=function(){
    var txt=$("promptText").textContent;
    function done(){cb.textContent="✅ Copied!";toast("📋 Skill file copied — now make your video!");setTimeout(function(){cb.textContent="📋 Copy Skill File"},2200)}
