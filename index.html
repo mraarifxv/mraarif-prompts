@@ -428,7 +428,13 @@ label.fl{display:block;font-size:12px;font-weight:800;text-transform:uppercase;l
 .inp,select.inp,textarea.inp{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:13px 15px;font-size:16px;outline:0}
 .inp:focus{border-color:var(--purple)}
 textarea.inp{line-height:1.6;resize:vertical}
-.err{background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.6);color:#f87171;border-radius:14px;padding:12px 15px;font-size:14px;margin-top:16px;display:none}
+.err{background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.6);color:#f87171;border-radius:14px;padding:12px 15px;font-size:14px;font-weight:600;line-height:1.55;margin-top:16px;display:none}
+html.light .err{color:#b91c1c}
+/* Login fail (account nahi / password galat) par error ke andar hi
+   Create Account ka saaf button — wahi email/password se account
+   ban jayega, user ko neeche wala button dhundna nahi padega. */
+.err .errcreate{display:flex;align-items:center;justify-content:center;width:100%;margin-top:12px;padding:13px 16px;border-radius:999px;background:var(--mintGrad);color:#fff;font-weight:800;text-transform:uppercase;letter-spacing:.05em;font-size:13px;box-shadow:0 4px 12px rgba(34,197,94,.26)}
+.err .errcreate:hover{filter:brightness(1.12)}
 .ok{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.55);color:var(--mintTxt);border-radius:14px;padding:12px 15px;font-size:14px;margin-top:16px;display:none}
 /* ---------- admin ---------- */
 .adminbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:28px 0 18px}
@@ -954,15 +960,28 @@ function sbReq(path,opts){
   done();
   if(e&&e.name==="AbortError")throw new Error("Network timeout — please check your internet and try again.");
   throw e;});}
+function isInvalidLogin(e){
+ /* Supabase account-na-hone aur galat-password dono par ek hi error
+    deta hai (invalid_credentials / "Invalid login credentials") —
+    dono ka matlab user ko ek saaf line me samjhana hai. */
+ var code=(e&&e.sbCode)?String(e.sbCode):"";
+ var raw=(e&&e.message)?String(e.message):"";
+ return code==="invalid_credentials"||/invalid login credentials/i.test(raw);}
 function sbErrText(e){
- /* Asli Supabase error jaisa hai waisa dikhao, saath me chhota hint —
-    error chhupane se user ko pata hi nahi chalta tha galti kahan hai. */
+ /* Login fail par raw Supabase text ("Invalid login credentials
+    (invalid_credentials)") user ko samajh nahi aata tha — khaas
+    karke jab account bana hi nahi aur galti se Log In dab gaya.
+    Wahan saaf message: account nahi hai ya password galat hai,
+    Create Account karo ya password check karo. Baaki errors me
+    asli error + chhota hint, taaki galti chhupe nahi. */
+ if(isInvalidLogin(e))
+  return "Account not found or password incorrect. Please create account or check password.";
  var raw=(e&&e.message)?String(e.message):"Something went wrong. Please try again.";
  var code=(e&&e.sbCode)?String(e.sbCode):"";
+ if(code==="user_already_exists"||code==="email_exists"||/already registered|already exists/i.test(raw))
+  return "This email already has an account — please log in with your correct password.";
  var hint="";
- if(code==="invalid_credentials")hint=" — please check your email and password.";
- else if(code==="user_already_exists"||code==="email_exists")hint=" — this email already has an account, please log in with your password.";
- else if(code==="weak_password")hint=" — please use a longer password.";
+ if(code==="weak_password")hint=" — please use a longer password (at least 6 characters).";
  else if(code==="email_not_confirmed")hint=" — this account's email is not confirmed yet.";
  return raw+(code&&raw.indexOf(code)<0?" ("+code+")":"")+hint;}
 function slugify(t){return String(t||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,90)||("prompt-"+Date.now())}
@@ -2065,7 +2084,7 @@ function joinHTML(ctxId,openCoupon){
       :"First log in or create your free account. After login, the subscription page with the payment QR will open.")+'</p>'+ctxBox+
   '<label class="fl" for="mEmail">Email</label><input class="inp" id="mEmail" type="email" placeholder="your@email.com" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email">'+
   '<label class="fl" for="mPass">Password</label><input class="inp" id="mPass" type="password" placeholder="••••••••" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">'+
-  '<div class="err" id="mErr"></div><div class="ok" id="mOk"></div>'+
+  '<div class="err" id="mErr" role="alert" aria-live="assertive"></div><div class="ok" id="mOk"></div>'+
   '<button class="pillbtn" id="mLogin" style="width:100%;margin-top:22px;padding:15px">Log In</button>'+
   '<button class="pillbtn ghost" id="mRegister" style="width:100%;margin-top:12px;padding:15px">Create New Account</button></div></div>';
  }else if(isApproved()){
@@ -3118,12 +3137,38 @@ function bind(){
   authInFlight=false;
   if(ml){ml.disabled=false;ml.textContent="Log In";}
   if(mr){mr.disabled=false;mr.textContent="Create New Account";}}
- function authError(e){
-  authDone();
-  /* asli Supabase error form me dikhao; form na mile to toast me */
+ function showAuthError(text,showCreate){
+  /* Error hamesha form ke andar laal box me — sirf toast par nahi,
+     warna fail chup-chaap lagta tha aur user ko pata hi nahi
+     chalta tha ki account nahi hai ya password galat hai. */
   var er=$("mErr");
-  if(er){er.style.display="block";er.textContent="❌ "+sbErrText(e);}
-  else toast("❌ "+sbErrText(e));}
+  if(!er){toast("❌ "+text);return;}
+  er.textContent="";
+  var msg=document.createElement("span");
+  msg.textContent="❌ "+text;
+  er.appendChild(msg);
+  if(showCreate){
+   var cb=document.createElement("button");
+   cb.type="button";cb.className="errcreate";
+   cb.textContent="Create New Account";
+   /* Wahi bhare hue email/password se seedha account banao —
+      account pehle se hua to "already has an account" wala
+      saaf error aa jayega, kuch chhupega nahi. */
+   cb.onclick=function(){doAuth("register");};
+   er.appendChild(cb);}
+  er.style.display="block";
+  try{er.scrollIntoView({block:"nearest",behavior:"smooth"});}catch(e){}}
+ function authError(e,mode){
+  authDone();
+  var emEl=$("mEmail");
+  var admin=!!(emEl&&isAdminEmail(emEl.value));
+  if(mode==="login"&&isInvalidLogin(e)){
+   /* Admin ka account pehle se hai — wahan Create Account ka
+      option galat hoga, sirf password check karne ko kaho. */
+   if(admin)showAuthError("Password incorrect. Please check password and try again.",false);
+   else showAuthError("Account not found or password incorrect. Please create account or check password.",true);
+   return;}
+  showAuthError(sbErrText(e),false);}
  function afterAuth(isNew){
   authDone();
   sessionRestoreAttempts=0;lastRestoreRefreshToken="";
@@ -3175,23 +3220,30 @@ function bind(){
   var emEl=$("mEmail"),pwEl=$("mPass");
   if(!emEl||!pwEl)return;
   var em=normEmail(emEl.value),pw=pwEl.value;
-  if(!em||!pw){toast("Enter both email and password");return}
+  if(!em||!pw){showAuthError("Please enter both email and password.",false);return}
   var admin=isAdminEmail(em);
   if(mode==="register"&&!admin&&pw.length<6){
-   toast("Password must be at least 6 characters");return}
+   showAuthError("Password must be at least 6 characters to create an account.",false);return}
   authInFlight=true;
   if(admin||mode==="login"){
    authBusy(mode==="register"&&mr?mr:ml,"⏳ Logging in...");
-   sbLogin(em,pw).then(function(){return afterAuth(false);}).catch(authError);
+   sbLogin(em,pw).then(function(){return afterAuth(false);})
+    .catch(function(e){authError(e,"login");});
   }else{
    authBusy(mr,"⏳ Creating account...");
-   sbRegister(em,pw).then(function(){return afterAuth(true);}).catch(authError);
+   sbRegister(em,pw).then(function(){return afterAuth(true);})
+    .catch(function(e){authError(e,"register");});
   }}
  if(ml)ml.onclick=function(){doAuth("login")};
  if(mr)mr.onclick=function(){doAuth("register")};
  ["mEmail","mPass"].forEach(function(id){
-  var inp=$(id);if(inp)inp.addEventListener("keydown",function(ev){
-   if(ev.key==="Enter"){ev.preventDefault();doAuth("login");}});});
+  var inp=$(id);if(!inp)return;
+  inp.addEventListener("keydown",function(ev){
+   if(ev.key==="Enter"){ev.preventDefault();doAuth("login");}});
+  /* Dobara likhna shuru karte hi purana error hata do, taaki
+     sahi karne ke baad bhi laal box atka na rahe. */
+  inp.addEventListener("input",function(){
+   var er=$("mErr");if(er&&!authInFlight)er.style.display="none";});});
  var ulo=$("userLogout");if(ulo)ulo.onclick=function(){
    var wasMe=(location.hash||"").indexOf("#/me")===0;
    sbLogout();toast("Logged out");
