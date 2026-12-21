@@ -30,7 +30,7 @@
 body.light{--bg:#fff;--bg2:#f4f4f4;--card:#fff;--card2:#ededed;--line:#d6d6d6;--cardSurface:linear-gradient(180deg,#fff,#f6f6f6);--cardBorder:rgba(0,0,0,.06);--cardShadow:0 12px 32px rgba(0,0,0,.14),0 2px 8px rgba(0,0,0,.08);--cardShadowHover:0 20px 44px rgba(0,0,0,.18),0 6px 16px rgba(0,0,0,.1);--txt:#000;--mut:#555;--mintTxt:#15803d;--purple:#dc2626;--premTxt:#000;--headGrad:linear-gradient(92deg,#ef4444,#b91c1c);--shadow:0 16px 38px rgba(0,0,0,.14)}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.5;overflow-x:hidden;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));transition:background .3s,color .3s}
+body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.5;overflow-x:hidden;padding-top:78px;padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transition:background .3s,color .3s}
 h1,h2,h3,.pop{font-family:Poppins,Inter,system-ui,sans-serif}
 a{color:inherit;text-decoration:none}
 button{font-family:inherit;cursor:pointer;border:0;min-height:44px;background:none;color:inherit}
@@ -39,11 +39,15 @@ img,svg,video,iframe{max-width:100%}
 :focus-visible{outline:3px solid #ef4444;outline-offset:2px}
 .wrap{width:100%;max-width:1280px;margin:0 auto;padding-left:clamp(14px,4vw,36px);padding-right:clamp(14px,4vw,36px);position:relative;z-index:2}
 /* ---------- header ---------- */
-header{position:sticky;top:10px;z-index:60;padding:0 clamp(10px,2.5vw,20px)}
-.nav{max-width:1240px;margin:0 auto;background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px;padding:8px 10px;box-shadow:var(--shadow);position:relative}
+/* Header bilkul fixed hai — scroll karne par bhi upar hi rehta hai,
+   page ka content uske neeche se scroll hota hai. Body par utni hi
+   padding-top hai taaki pehla content header ke peeche na chhupe. */
+header{position:fixed;top:0;left:0;right:0;z-index:60;padding:10px clamp(10px,2.5vw,20px) 0}
+.nav{max-width:1240px;margin:0 auto;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px;padding:8px 10px;box-shadow:var(--shadow);position:relative}
 .navside{display:flex;align-items:center;gap:10px;min-width:0}
 .navside.right{justify-content:flex-end}
-.logo{font-family:Poppins,Inter,system-ui,sans-serif;font-weight:900;font-style:normal;display:inline-flex;align-items:center;gap:8px;font-size:clamp(20px,2.4vw,28px);line-height:1.05;letter-spacing:-.01em;white-space:nowrap;text-align:center;padding:6px 2px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2}
+/* "MrAarif PROMPTS" title hamesha exact centre me, bada aur ek line me */
+.logo{font-family:Poppins,Inter,system-ui,sans-serif;font-weight:900;font-style:normal;display:inline-flex;align-items:center;justify-content:center;gap:9px;font-size:clamp(19px,4.6vw,30px);line-height:1.05;letter-spacing:-.01em;white-space:nowrap;text-align:center;padding:6px 2px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2}
 .logo b{color:var(--txt)}
 .logo span{background:var(--headGrad);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.06em}
 .navlinks{display:none;gap:14px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
@@ -53,43 +57,48 @@ header{position:sticky;top:10px;z-index:60;padding:0 clamp(10px,2.5vw,20px)}
 .cta:hover{filter:brightness(1.14)}
 .iconbtn{width:44px;height:44px;border-radius:50%;background:var(--card2);color:var(--txt);font-size:17px;display:grid;place-items:center;border:1px solid var(--line);flex:none}
 .burger{display:grid}
-/* top-right account button: theme switch ke bilkul paas.
-   Login na ho to Sign Up / Login, login ho to "Me" profile button. */
-.accountbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:9px 17px;border-radius:999px;background:var(--card2);border:1.5px solid var(--line);color:var(--txt);font-weight:800;font-size:13px;letter-spacing:.02em;white-space:nowrap;flex:none}
+/* top-right Me/profile: circle me sirf person icon, baki kuch nahi —
+   na text, na initial, na dot. Login na ho to click par Login/Sign Up
+   form (#/join) khulta hai; login hone ke baad wahi icon bhara hua
+   (red circle, safed icon) dikhta hai aur click par profile (#/me). */
+.accountbtn{width:46px;height:46px;min-height:46px;border-radius:50%;background:var(--card2);border:1.5px solid var(--line);color:var(--txt);display:grid;place-items:center;flex:none;padding:0}
+.accountbtn svg{width:25px;height:25px;display:block}
 .accountbtn:hover{border-color:#dc2626;color:var(--purple)}
-.accountbtn.signup{border-color:rgba(220,38,38,.75)}
-.accountbtn .acctavatar{position:relative;width:27px;height:27px;border-radius:50%;background:var(--btnGrad);color:#fff;display:grid;place-items:center;font-family:Poppins,Inter,system-ui,sans-serif;font-size:13px;font-weight:800;flex:none}
-.accountbtn .acctdot{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:#22c55e;border:2px solid var(--card)}
-.accountbtn .acctdot.pending{background:#eab308}
-.acctshort{display:none}
+.accountbtn.me{background:var(--btnGrad);border-color:transparent;color:#fff;box-shadow:0 8px 22px rgba(220,38,38,.38)}
+.accountbtn.me:hover{color:#fff;filter:brightness(1.12)}
+/* dark/light mode: right bottom corner me floating round button */
+.themefloat{position:fixed;right:18px;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:70;width:56px;height:56px;min-height:56px;border-radius:50%;background:var(--card);border:1.5px solid var(--line);color:var(--txt);display:grid;place-items:center;box-shadow:0 14px 34px rgba(0,0,0,.38),0 3px 10px rgba(0,0,0,.28);padding:0}
+.themefloat svg{width:26px;height:26px;display:block}
+.themefloat:hover{border-color:#dc2626;color:var(--purple)}
+.themefloat:active{transform:scale(.94)}
 .menu{display:none;max-width:1240px;margin:8px auto 0;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:10px 14px;box-shadow:var(--shadow)}
 .menu.open{display:block}
 .menu a{display:block;padding:14px 10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:14px;border-bottom:1px solid var(--line)}
 .menu a:last-child{border:0;color:var(--purple)}
 @media(min-width:1150px){.navlinks{display:flex}.burger{display:none}}
 /* Get Started sirf badi screen par — chhoti screen par top-right me
-   Sign Up/Me button + theme switch hi rehte hain, title centre me fit */
+   sirf circle wala person icon rehta hai, title centre me bada fit */
 @media(max-width:1149px){.nav .cta{display:none}}
 @media(max-width:719px){
- header{top:8px;padding:0 6px}
+ body{padding-top:72px}
+ header{padding:8px 6px 0}
  .nav{padding:7px;gap:6px}
  .navside{gap:5px}
- .iconbtn{width:38px;height:38px;min-height:38px;font-size:15px}
- /* title bada + bold, ek line me centre; side buttons thode compact
-    taaki Sign Up/theme se overlap na ho */
- .logo{font-size:clamp(13.5px,3.85vw,17px);gap:6px;letter-spacing:-.02em}
+ .iconbtn{width:40px;height:40px;min-height:40px;font-size:15px}
+ /* title bada + bold, ek line me exact centre; dono side sirf ek-ek
+    circle button (menu / person) hai, isliye overlap nahi hota */
+ .logo{font-size:clamp(18px,5.4vw,23px);gap:7px;letter-spacing:-.02em}
  .logo span{letter-spacing:.01em}
- .accountbtn{min-height:40px;padding:8px 9px;font-size:11.5px;gap:6px}
- .accountbtn .acctavatar{width:24px;height:24px;font-size:11.5px}
- .acctlong{display:none}
- .acctshort{display:inline}
+ .accountbtn{width:42px;height:42px;min-height:42px}
+ .accountbtn svg{width:23px;height:23px}
+ .themefloat{right:14px;width:54px;height:54px;min-height:54px}
 }
-@media(max-width:380px){
- .accountbtn{padding:8px 8px;font-size:11.5px}
- .iconbtn{width:36px;height:36px;min-height:36px}
+@media(max-width:360px){
+ .logo{font-size:17.5px;gap:6px}
+ .iconbtn{width:38px;height:38px;min-height:38px}
+ .accountbtn{width:40px;height:40px;min-height:40px}
 }
-@media(max-width:365px){.logo{font-size:13.2px}}
-@media(max-width:340px){#logoB{display:none}.logo{font-size:16px}}
+@media(max-width:320px){.logo{font-size:16px}}
 /* ---------- hero ---------- */
 .hero{position:relative;padding:clamp(18px,4vw,34px) 0 6px;overflow:hidden}
 .hero:before{content:"";position:absolute;inset:-40% -20% auto;height:70%;background:radial-gradient(55% 90% at 82% 0%,rgba(220,38,38,.22),transparent 62%),radial-gradient(45% 80% at 8% 8%,rgba(255,255,255,.1),transparent 62%);pointer-events:none}
@@ -295,7 +304,7 @@ footer .wordmark{font-size:clamp(30px,7vw,38px);position:relative;z-index:2}
 .socials a{width:48px;height:48px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-weight:900;font-size:13px}
 .socials a:hover{border-color:var(--purple);color:var(--purple)}
 .copy{color:var(--mut);font-size:13px;margin-top:24px;position:relative;z-index:2;line-height:1.7;padding:0 8px}
-.toast{position:fixed;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,90px);background:#111;color:#fff;border:1px solid #444;border-radius:999px;padding:13px 22px;font-weight:700;font-size:14px;z-index:95;transition:transform .35s;box-shadow:var(--shadow);width:max-content;max-width:92vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(88px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,90px);background:#111;color:#fff;border:1px solid #444;border-radius:999px;padding:13px 22px;font-weight:700;font-size:14px;z-index:95;transition:transform .35s;box-shadow:var(--shadow);width:max-content;max-width:92vw;text-align:center}
 .toast.show{transform:translate(-50%,0)}
 .modalbg{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:90;display:none;place-items:end center;padding:0}
 .modalbg.open{display:grid}
@@ -392,8 +401,7 @@ footer .wordmark{font-size:clamp(30px,7vw,38px);position:relative;z-index:2}
     <a class="logo" href="#/" aria-label="MrAarif Prompts home"><b id="logoA">MrAarif</b> <span id="logoB">PROMPTS</span></a>
     <div class="navside right">
       <a class="cta" href="#/join">Get Started</a>
-      <a class="accountbtn signup" id="accountBtn" href="#/join" aria-label="Sign up or log in" title="Sign Up / Login"><span class="acctlong">Sign Up / Login</span><span class="acctshort">Sign Up</span></a>
-      <button class="iconbtn" id="themeBtn" aria-label="Switch light or dark theme" title="Theme">☀️</button>
+      <a class="accountbtn" id="accountBtn" href="#/join" aria-label="Sign up or log in" title="Sign Up / Login"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3.6 3.9-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg></a>
     </div>
   </nav>
   <div class="menu" id="menu">
@@ -404,6 +412,7 @@ footer .wordmark{font-size:clamp(30px,7vw,38px);position:relative;z-index:2}
 </header>
 <main id="app"></main>
 <footer id="footer"></footer>
+<button class="themefloat" id="themeBtn" aria-label="Switch to light theme" title="Light / Dark mode"></button>
 <div class="toast" id="toast" role="status"></div>
 <div class="modalbg" id="modalbg"><div class="modal" id="modal"></div></div>
 <script>
@@ -1240,22 +1249,19 @@ function applyChrome(){
  var adm=(typeof isAdmin==="function"&&isAdmin());
  document.querySelectorAll(".adminSlot").forEach(function(el){
   el.innerHTML=adm?'<a href="#/admin">'+el.getAttribute("data-label")+"</a>":"";});
- /* top-right account button: login na ho to Sign Up / Login (theme
-    switch ke paas), login ho to avatar initial ke saath "Me" button
-    jo profile section (#/me) kholta hai */
+ /* top-right Me/profile: circle me sirf person icon, baki kuch nahi.
+    Login na ho to click par Login/Sign Up form (#/join) khulta hai;
+    login ho to wahi icon red bhara hua dikhta hai aur click par
+    profile section (#/me) khulta hai. Icon dono halat me wahi rehta
+    hai — sirf rang aur link badalta hai, koi text/initial nahi. */
  var loggedIn=!!sbToken(), ab=$("accountBtn");
  if(ab){
   if(loggedIn){
-   var ini=esc((sbEmail().charAt(0)||"M").toUpperCase());
-   var dot=isApproved()?'<span class="acctdot" title="Premium unlocked"></span>'
-    :subStatus()==="pending"?'<span class="acctdot pending" title="Approval pending"></span>':"";
    ab.className="accountbtn me";ab.href="#/me";
    ab.setAttribute("aria-label","Me — my account and profile");ab.title="Me — My Account";
-   ab.innerHTML='<span class="acctavatar">'+ini+dot+"</span>Me";
   }else{
-   ab.className="accountbtn signup";ab.href="#/join";
+   ab.className="accountbtn";ab.href="#/join";
    ab.setAttribute("aria-label","Sign up or log in");ab.title="Sign Up / Login";
-   ab.innerHTML='<span class="acctlong">Sign Up / Login</span><span class="acctshort">Sign Up</span>';
   }
  }
  document.querySelectorAll(".accountSlot").forEach(function(el){
@@ -2042,7 +2048,13 @@ function bindModal(){
 }
 $("modalbg").addEventListener("click",function(e){if(e.target===this)closeModal()});
 $("burger").onclick=function(){$("menu").classList.toggle("open")};
-function setTheme(t){document.body.classList.toggle("light",t==="light");$("themeBtn").textContent=t==="light"?"🌙":"☀️";
+/* floating theme button (right bottom corner): dark mode me sun icon
+   (light karne ke liye), light mode me moon icon (dark karne ke liye) */
+var SUN_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3L19 19M19 5l-1.7 1.7M6.7 17.3L5 19"/></svg>';
+var MOON_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>';
+function setTheme(t){document.body.classList.toggle("light",t==="light");
+ var tb=$("themeBtn");tb.innerHTML=t==="light"?MOON_SVG:SUN_SVG;
+ tb.setAttribute("aria-label",t==="light"?"Switch to dark theme":"Switch to light theme");
  try{localStorage.setItem(LST,t)}catch(e){}}
 $("themeBtn").onclick=function(){setTheme(document.body.classList.contains("light")?"dark":"light")};
 try{setTheme(localStorage.getItem(LST)||"dark")}catch(e){setTheme("dark")}
