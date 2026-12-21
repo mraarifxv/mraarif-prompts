@@ -315,7 +315,7 @@ footer .wordmark{font-size:clamp(28px,7vw,36px);margin-top:16px}
       <button class="iconbtn burger" id="burger" aria-label="Open menu">☰</button>
       <div class="navlinks">
         <a href="#/">Home</a><a href="#/prompts">All Prompts</a><a href="#/prompts?cat=Tools%20%26%20AI">Tools &amp; AI</a>
-        <a href="#/join">Join Community</a><a href="#/admin">Admin</a>
+        <a href="#/join">Join Community</a><span class="adminSlot" data-label="Admin" style="display:contents"></span>
       </div>
     </div>
     <a class="logo" href="#/" aria-label="MrAarif Prompts home"><span class="arbadge" aria-hidden="true">A<i>R</i></span><b id="logoA">MrAarif</b> <span id="logoB">PROMPTS</span></a>
@@ -327,7 +327,7 @@ footer .wordmark{font-size:clamp(28px,7vw,36px);margin-top:16px}
   <div class="menu" id="menu">
     <a href="#/">Home</a><a href="#/prompts">All Prompts</a><a href="#/prompts?type=free">Free Prompts</a>
     <a href="#/prompts?type=premium">Premium Prompts</a><a href="#/join">Join Community</a>
-    <a href="#/admin">Admin Panel</a><a href="#/join">Get Started →</a>
+    <span class="adminSlot" data-label="Admin Panel"></span><a href="#/join">Get Started →</a>
   </div>
 </header>
 <main id="app"></main>
@@ -820,7 +820,7 @@ function sbLogin(email,pass){
   try{localStorage.setItem("mraarif_sb_session",JSON.stringify(sess))}catch(e){}
   if(sess.email==="admin@mraarif.in")sessionStorage.setItem("mraarif_admin","1");
   return sess;});}
-function sbLogout(){try{localStorage.removeItem("mraarif_sb_session")}catch(e){} mySub=null;mySubLoaded=false;}
+function sbLogout(){try{localStorage.removeItem("mraarif_sb_session");sessionStorage.removeItem("mraarif_admin")}catch(e){} mySub=null;mySubLoaded=false;}
 function sbUserId(){var s=sbSession();return s?(s.uid||""):""}
 function sbEnsureUid(){
  if(sbUserId()||!sbToken())return Promise.resolve(sbUserId());
@@ -1065,12 +1065,15 @@ function applyChrome(){
  $("logoA").textContent=nm.slice(0,-1).join(" ")||nm[0];
  $("logoB").textContent=(nm[nm.length-1]||"").toUpperCase();
  document.title=S().seoTitle||S().siteName;
+ var adm=(typeof isAdmin==="function"&&isAdmin());
+ document.querySelectorAll(".adminSlot").forEach(function(el){
+  el.innerHTML=adm?'<a href="#/admin">'+el.getAttribute("data-label")+"</a>":"";});
  var md=document.querySelector('meta[name="description"]'); if(md&&S().seoDesc)md.setAttribute("content",S().seoDesc);
  $("footer").innerHTML='<div class="avatar" aria-hidden="true"><span class="ma">A<i>R</i></span><span class="verified">✓</span></div>'+
   '<div class="wordmark">'+esc(nm.slice(0,-1).join(" ")||nm[0])+' <span>'+esc(nm[nm.length-1]||"")+"</span></div>"+
   '<p class="tagline" style="margin-bottom:20px">'+S().tagline+"</p>"+
   '<a class="subbtn" href="'+esc(S().youtube)+'" target="_blank" rel="noopener">▶ Subscribe on YouTube</a>'+
-  '<nav class="footlinks" aria-label="Footer"><a href="#/">Home</a><a href="#/prompts">All Prompts</a><a href="#/prompts?type=free">Free</a><a href="#/prompts?type=premium">Premium</a><a href="#/join">Join</a><a href="#/admin">Admin</a></nav>'+
+  '<nav class="footlinks" aria-label="Footer"><a href="#/">Home</a><a href="#/prompts">All Prompts</a><a href="#/prompts?type=free">Free</a><a href="#/prompts?type=premium">Premium</a><a href="#/join">Join</a>'+(adm?'<a href="#/admin">Admin</a>':"")+'</nav>'+
   '<div class="socials"><a href="'+esc(S().youtube)+'" target="_blank" rel="noopener" aria-label="YouTube">YT</a>'+
   '<a href="'+esc(S().instagram)+'" target="_blank" rel="noopener" aria-label="Instagram">IG</a>'+
   '<a href="'+esc(S().facebook)+'" target="_blank" rel="noopener" aria-label="Facebook">FB</a></div>'+
@@ -1189,6 +1192,7 @@ function joinHTML(){
  }else if(isApproved()){
   main='<div class="pricecard"><span class="popbadge">✅ Premium Unlocked</span><h2 class="pop" style="font-size:20px">Premium Membership Active</h2>'+
   '<p class="hint" style="margin:16px 0">All premium master prompts are unlocked for your account.</p>'+
+  (isAdmin()?'<a class="pillbtn" href="#/admin" style="display:inline-block;width:100%;padding:16px;margin-bottom:12px">👑 Open Admin Panel</a>':"")+
   '<a class="pillbtn" href="#/prompts?type=premium" style="display:inline-block;width:100%;padding:16px">🔓 Browse Premium Prompts</a>'+
   '<button class="pillbtn ghost" id="userLogout" style="width:100%;margin-top:12px;padding:14px">Log Out</button></div>';
  }else if(st==="pending"){
@@ -1230,23 +1234,10 @@ function joinHTML(){
 var adminTab="prompts", editingId=null;
 function isMember(){return !!sbToken()}
 function isAdmin(){return !!sbToken()&&sbEmail()==="admin@mraarif.in"}
-function adminLoginHTML(){
- return '<div class="wrap"><div class="formcard"><div style="text-align:center;font-size:42px">🟢</div>'+
- '<h2>Supabase <span>Admin Login</span></h2><p class="sub">For the website owner only. After login, any prompt you add/edit/delete goes straight to Supabase and is visible to all visitors + app users. Premium prompt text stays safe in premium_bodies.</p>'+
- '<label class="fl" for="sbEmail">Admin Email</label><input class="inp" id="sbEmail" type="email" placeholder="Admin email" autocomplete="email">'+
- '<label class="fl" for="sbPass">Supabase Password</label><input class="inp" id="sbPass" type="password" placeholder="Supabase admin password" autocomplete="current-password">'+
- '<div class="err" id="sbErr"></div>'+
- '<button class="pillbtn green" id="sbLoginBtn" style="width:100%;margin-top:22px;padding:15px">🟢 Open Admin Panel</button></div></div>';
-}
 function adminHTML(){
  var head='<div class="wrap"><div class="adminbar"><h1>Admin <span>Panel</span></h1>'+
   '<a class="smallbtn" href="#/">👀 View Website</a><button class="smallbtn danger" id="aLogout">Logout</button></div>'+
-  (sbToken()
-   ? '<div class="panel" style="margin-bottom:18px;border-color:rgba(34,197,94,.65)"><h2>🟢 Supabase <span>Live Mode</span></h2><p class="hint">Login: <b>'+esc(sbEmail())+'</b> — prompt add/edit/delete goes straight to Supabase and is instantly visible to all visitors and app users. Premium prompt text stays safe in premium_bodies. Social links and payment settings also save to Supabase; other settings are saved on this device.</p><button class="smallbtn danger" id="sbLogoutBtn" style="margin-top:12px">Supabase Logout</button></div>'
-   : '<div class="panel" style="margin-bottom:18px;border-color:rgba(220,38,38,.6)"><h2>🟡 Local <span>Demo Mode</span></h2><p class="hint">Changes will currently be saved only in this browser/device and will not be visible to visitors. Log in as Supabase admin to go live:</p>'+
-     '<div class="two"><div><label class="fl">Admin Email</label><input class="inp" id="sbEmail" type="email" placeholder="Admin email" autocomplete="email"></div>'+
-     '<div><label class="fl">Supabase Password</label><input class="inp" id="sbPass" type="password" placeholder="Supabase admin password" autocomplete="current-password"></div></div>'+
-     '<div class="err" id="sbErr"></div><button class="pillbtn green" id="sbLoginBtn" style="margin-top:16px">🟢 Supabase Live Login</button></div>')+
+  '<div class="panel" style="margin-bottom:18px;border-color:rgba(34,197,94,.65)"><h2>🟢 Supabase <span>Live Mode</span></h2><p class="hint">Login: <b>'+esc(sbEmail())+'</b> — prompt add/edit/delete goes straight to Supabase and is instantly visible to all visitors and app users. Premium prompt text stays safe in premium_bodies. Social links and payment settings also save to Supabase; other settings are saved on this device.</p><button class="smallbtn danger" id="sbLogoutBtn" style="margin-top:12px">Supabase Logout</button></div>'+
   '<div class="tabs">'+[["prompts","📋 Prompts ("+DB.prompts.length+")"],["approvals","📥 Subscription Approvals"],["categories","📁 Categories"],["settings","⚙️ Settings & SEO"]].map(function(t){
    return '<button class="chip '+(adminTab===t[0]?"on":"")+'" data-tab="'+t[0]+'">'+t[1]+"</button>"}).join("")+"</div>";
  if(adminTab==="prompts"){
@@ -1292,6 +1283,12 @@ function adminHTML(){
    '<label class="fl">SEO Description</label><textarea class="inp" id="sSeoD" rows="3">'+esc(s.seoDesc)+"</textarea>"+
    '<button class="pillbtn" id="saveSettings" style="margin-top:24px;padding:15px 34px">💾 Save Settings</button>'+
    '<div class="ok" id="sOk">✅ Settings saved — visible on the website instantly!</div></div>'+
+   '<div class="panel" style="margin-top:18px"><h2>🔐 Change Admin <span>Password</span></h2>'+
+   '<p class="hint" style="margin-bottom:6px">Set a new password for your admin login. You will stay logged in here; use the new password the next time you log in.</p>'+
+   '<div class="two"><div><label class="fl" for="newPass">New Password</label><input class="inp" id="newPass" type="password" placeholder="At least 8 characters" autocomplete="new-password"></div>'+
+   '<div><label class="fl" for="confirmPass">Confirm New Password</label><input class="inp" id="confirmPass" type="password" placeholder="Repeat the new password" autocomplete="new-password"></div></div>'+
+   '<div class="err" id="passErr"></div><div class="ok" id="passOk"></div>'+
+   '<button class="pillbtn" id="changePassBtn" style="margin-top:20px;padding:15px 34px">🔐 Change Password</button></div>'+
    '<div class="panel" style="margin-top:18px"><h2>Data <span>Manage</span></h2>'+
    '<p class="hint" style="margin-bottom:16px">All changes are saved in this browser/device (localStorage). Export the data for a backup.</p>'+
    '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="smallbtn" id="exportBtn">⬇ Data Export (JSON)</button>'+
@@ -1372,7 +1369,7 @@ function render(){
    else{app.innerHTML='<div class="wrap"><div class="empty" style="margin-top:40px"><h3>Prompt not found 😕</h3><p style="margin:10px 0 18px">This link may be old.</p><a class="pillbtn" href="#/prompts">See All Prompts</a></div></div>'}
  }
  else if(route==="join"){app.innerHTML=joinHTML();document.title="Join Community — "+S().siteName}
- else if(route==="admin"){app.innerHTML=isAdmin()?adminHTML():adminLoginHTML();document.title="Admin Panel — "+S().siteName}
+ else if(route==="admin"){if(isAdmin()){app.innerHTML=adminHTML();document.title="Admin Panel — "+S().siteName}else{location.hash="#/join";return}}
  else{app.innerHTML=homeHTML()}
  window.scrollTo(0,0); bind();
 }
@@ -1420,18 +1417,25 @@ function bind(){
  };
  var ml=$("mLogin");if(ml){
   ml.onclick=function(){
-   var em=$("mEmail").value.trim(),pw=$("mPass").value;
+   var em=$("mEmail").value.trim().toLowerCase(),pw=$("mPass").value;
    if(!em||!pw){toast("Enter both email and password");return}
    ml.disabled=true;ml.textContent="⏳ Logging in...";
    sbLogin(em,pw).then(function(){return fetchMySub()}).then(function(){
+    if(isAdmin()){toast("👑 Welcome back!");location.hash="#/admin";return}
     toast(isApproved()?"🔓 Welcome back! Premium is unlocked.":"✅ Logged in — complete your subscription below.");
     if(isApproved())location.hash="#/prompts?type=premium";else render();
    }).catch(function(e){ml.disabled=false;ml.textContent="Log In";
     var er=$("mErr");er.style.display="block";er.textContent="❌ Login failed — check your email/password. ("+e.message+")";});};}
  var mr=$("mRegister");if(mr){mr.onclick=function(){
-   var em=$("mEmail").value.trim(),pw=$("mPass").value;
+   var em=$("mEmail").value.trim().toLowerCase(),pw=$("mPass").value;
    if(!em||!pw){toast("Enter both email and password");return}
    if(pw.length<6){toast("Password must be at least 6 characters");return}
+   if(em==="admin@mraarif.in"){
+    mr.disabled=true;mr.textContent="⏳ Logging in...";
+    sbLogin(em,pw).then(function(){toast("👑 Welcome back!");location.hash="#/admin";})
+    .catch(function(e){mr.disabled=false;mr.textContent="Create New Account";
+     var er=$("mErr");er.style.display="block";er.textContent="❌ Login failed — check your email/password. ("+e.message+")";});
+    return;}
    mr.disabled=true;mr.textContent="⏳ Creating account...";
    sbRegister(em,pw).then(function(sess){
     if(sess){return fetchMySub().then(function(){toast("✅ Account created — complete your subscription below.");render();});}
@@ -1486,16 +1490,7 @@ function bind(){
    al.querySelectorAll("[data-reject]").forEach(function(b){b.onclick=function(){act(b.getAttribute("data-reject"),"rejected",b)}});
   }).catch(function(e){al.innerHTML='<p class="hint">❌ Could not load subscription requests. ('+esc(e.message)+')</p>';});}
  /* admin */
- var sblb=$("sbLoginBtn");if(sblb)sblb.onclick=function(){
-   var em=$("sbEmail").value.trim(),pw=$("sbPass").value;
-   if(!em||!pw){toast("Enter both email and password");return}
-   sblb.disabled=true;sblb.textContent="⏳ Logging in...";
-   sbLogin(em,pw).then(function(sess){
-    if(sess.email!=="admin@mraarif.in"){sbLogout();throw new Error("This is not the admin email");}
-    toast("🟢 Supabase Live Mode ON!");render();
-   }).catch(function(e){sblb.disabled=false;sblb.textContent="🟢 Supabase Live Login";
-    var er=$("sbErr");if(er){er.style.display="block";er.textContent="❌ Login failed — check your email/password. ("+e.message+")"}});};
- var sbo=$("sbLogoutBtn");if(sbo)sbo.onclick=function(){sbLogout();toast("Logged out of Supabase — now in Local Demo mode");render()};
+ var sbo=$("sbLogoutBtn");if(sbo)sbo.onclick=function(){sbLogout();toast("Logged out");render()};
  var lo=$("aLogout");if(lo)lo.onclick=function(){sessionStorage.removeItem("mraarif_admin");sbLogout();toast("Logged out");render()};
  document.querySelectorAll("[data-tab]").forEach(function(b){b.onclick=function(){adminTab=b.getAttribute("data-tab");render()}});
  var ap=$("addPrompt");if(ap)ap.onclick=function(){promptForm(null)};
@@ -1572,6 +1567,22 @@ function bind(){
      ok.style.display="block";ok.textContent="⚠️ Saved on this device, but Supabase save failed: "+e.message;
      toast("⚠️ Supabase save failed");});
    }else{ok.style.display="block";toast("✅ Settings saved!")}};
+ var cpb=$("changePassBtn");if(cpb)cpb.onclick=function(){
+   var np=$("newPass").value,cp=$("confirmPass").value;
+   var er=$("passErr"),ok=$("passOk");er.style.display="none";ok.style.display="none";
+   if(!np||!cp){er.style.display="block";er.textContent="Please enter the new password in both fields.";return}
+   if(np.length<8){er.style.display="block";er.textContent="New password must be at least 8 characters.";return}
+   if(np!==cp){er.style.display="block";er.textContent="Both passwords do not match. Please type the same password twice.";return}
+   cpb.disabled=true;cpb.textContent="⏳ Changing password...";
+   sbReq("/auth/v1/user",{method:"PUT",headers:sbHeaders(true,true),body:JSON.stringify({password:np})})
+   .then(function(){
+    $("newPass").value="";$("confirmPass").value="";
+    cpb.disabled=false;cpb.textContent="🔐 Change Password";
+    ok.style.display="block";ok.textContent="✅ Password changed successfully. Use the new password the next time you log in.";
+    toast("✅ Admin password changed");})
+   .catch(function(e){
+    cpb.disabled=false;cpb.textContent="🔐 Change Password";
+    er.style.display="block";er.textContent="❌ Could not change password. Please log in again and retry. ("+e.message+")";});};
  var ex=$("exportBtn");if(ex)ex.onclick=function(){
    var blob=new Blob([JSON.stringify(DB,null,2)],{type:"application/json"});
    var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="mraarif-prompts-backup.json";a.click();
