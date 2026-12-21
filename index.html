@@ -1159,6 +1159,9 @@ function couponTableMissing(e){
  var m=String((e&&e.message)||"")+" "+String((e&&e.sbCode)||"");
  return /coupon/i.test(m)&&/(does not exist|not found|PGRST205|42P01|schema cache|relation)/i.test(m);}
 function priceAmount(){var n=parseInt(String(S().price||"").replace(/[^0-9]/g,""),10);return isNaN(n)?199:n}
+/* Subscription price har jagah ek hi exact format me dikhta hai:
+   "₹199 For Lifetime" — admin price badle to "₹<price> For Lifetime". */
+function priceLabel(amount){var n=amount==null?priceAmount():parseInt(String(amount).replace(/[^0-9]/g,""),10);if(isNaN(n))n=priceAmount();return "₹"+n.toLocaleString("en-IN")+" For Lifetime"}
 function sbSaveSetting(key,value){
  return sbReq("/rest/v1/settings?on_conflict=key",{method:"POST",
   headers:Object.assign(sbHeaders(true,true),{Prefer:"resolution=merge-duplicates,return=representation"}),
@@ -1701,7 +1704,7 @@ function browseHTML(){
     Sort button nahi dikhate. */
  (isRecent?"":'<button class="pillbtn" id="sortBtn">Sort: '+(state.sort==="new"?"Newest":"A–Z")+"</button>")+"</div>"+
  '<div class="chips" role="group" aria-label="Category filter">'+catChipsHTML()+"</div>"+
- (isAdmin()?"":'<div class="prembanner"><div><h3>🔒 Unlock Premium Master Prompts</h3><p>Just '+esc(S().price)+' one-time for <b>Lifetime</b> — all premium prompts + new viral prompts every week. Pay once, premium forever.</p></div>'+
+ (isAdmin()?"":'<div class="prembanner"><div><h3>🔒 Unlock Premium Master Prompts</h3><p>Just <b>'+priceLabel()+'</b> — all premium prompts + new viral prompts every week. Pay once, premium forever.</p></div>'+
  '<a class="whitebtn" href="#/join">Join Now</a></div>')+
  "</div>"+body;
 }
@@ -1775,8 +1778,8 @@ function detailHTML(p){
    "<p>"+(isApproved()?"This premium skill file will be published in the Supabase library soon — it will unlock right here as soon as it is published."
      :subStatus()==="pending"?"⏳ Your payment approval is pending. As soon as the admin approves your UTR, this premium skill file will unlock for you."
      :subStatus()==="rejected"?"❌ Your last payment request was rejected. Please check your UTR and submit again from the subscription page."
-     :sbToken()?"You are logged in, but premium is not unlocked yet. Get Lifetime premium for just "+esc(S().price)+" (one-time payment), pay by UPI and submit your UTR — after admin approval, all premium skill files unlock forever."
-     :"Log in or create an account, then get Lifetime premium for just "+esc(S().price)+" (one-time payment) to unlock the complete master skill file forever.")+"</p>"+
+     :sbToken()?"You are logged in, but premium is not unlocked yet. Get premium for just "+priceLabel()+" (one-time payment), pay by UPI and submit your UTR — after admin approval, all premium skill files unlock forever."
+     :"Log in or create an account, then get premium for just "+priceLabel()+" (one-time payment) to unlock the complete master skill file forever.")+"</p>"+
    '<a class="pillbtn" href="#/join" style="display:inline-block">'+(subStatus()==="pending"?"⏳ Approval Pending — View Status":sbToken()?"🔒 Subscribe to Unlock":"Member Login / Join")+"</a>"+'</div></div></div></div>'+couponSectionHTML(p);
  }
  /* Andar thumbnail/cover kabhi nahi: side card sirf tab banta hai jab
@@ -1821,7 +1824,7 @@ function joinHTML(){
  }else if(st==="pending"){
   main='<div class="pricecard"><span class="popbadge">⏳ Approval Pending</span><h2 class="pop" style="font-size:20px">Payment Submitted</h2>'+
   '<ul class="feats"><li><span class="tick">✓</span> UTR: <b>'+esc(mySub?mySub.utr||"—":"—")+'</b></li>'+
-  '<li><span class="tick">✓</span> Amount: <b>₹'+esc(mySub?mySub.amount||priceAmount():priceAmount())+'</b> (Lifetime, one-time)</li>'+
+  '<li><span class="tick">✓</span> Amount: <b>'+priceLabel(mySub?mySub.amount||priceAmount():priceAmount())+'</b> (one-time payment)</li>'+
   '<li><span class="tick">✓</span> Status: <b>Pending approval</b></li></ul>'+
   '<p class="hint">The admin will verify your UPI payment and approve it. After approval, all premium prompts unlock automatically for your account — for lifetime. You do not need to submit or pay again.</p>'+
   '<button class="pillbtn ghost" id="userLogout" style="width:100%;margin-top:16px;padding:14px">Log Out</button></div>';
@@ -1831,13 +1834,13 @@ function joinHTML(){
   var upi=S().upiId?'<div class="upirow"><span class="upiid" id="upiText">'+esc(S().upiId)+'</span><button class="smallbtn" id="copyUpi">📋 Copy UPI ID</button></div>'
    :'<p class="hint" style="text-align:center">UPI ID will be added by the admin soon.</p>';
   main='<div class="pricecard"><span class="popbadge">♾️ Lifetime Access</span><h2 class="pop" style="font-size:20px">Premium Lifetime</h2>'+
-  '<div class="price">'+esc(S().price)+"<small> Lifetime</small></div><p style=\"color:var(--mut)\">One-time payment — no monthly charge, premium forever</p>"+
+  '<div class="price">₹'+priceAmount().toLocaleString("en-IN")+"<small> For Lifetime</small></div><p style=\"color:var(--mut)\">One-time payment — no monthly charge, premium forever</p>"+
   '<ul class="feats"><li><span class="tick">✓</span> <b>Lifetime access</b> — pay once, premium forever</li><li><span class="tick">✓</span> Unlock all premium master prompts</li>'+
   '<li><span class="tick">✓</span> New viral prompts every week, before everyone else</li>'+
   '<li><span class="tick">✓</span> USA Army, Drama, Horror, 3D — all categories</li>'+
   '<li><span class="tick">✓</span> Every prompt with reference images</li></ul>'+
   qr+upi+
-  '<ol class="steps"><li><span class="n">1</span><span>Scan the QR code or pay <b>'+esc(S().price)+' (one-time, Lifetime)</b> to the UPI ID above.</span></li>'+
+  '<ol class="steps"><li><span class="n">1</span><span>Scan the QR code or pay <b>'+priceLabel()+'</b> to the UPI ID above.</span></li>'+
   '<li><span class="n">2</span><span>Copy the <b>UTR / transaction ID</b> from your payment app.</span></li>'+
   '<li><span class="n">3</span><span>Paste the UTR below and submit. After admin approval, premium unlocks for your account — for lifetime.</span></li></ol>'+
   '<label class="fl" for="utrInput" style="text-align:left">UTR / Transaction ID</label>'+
@@ -1897,7 +1900,7 @@ function meHTML(){
   '<div class="merow"><span class="k">Premium Access</span><span class="v">'+premLabel+'</span></div>';
  if(mySub&&!adm){
   if(mySub.utr)rows+='<div class="merow"><span class="k">UTR Submitted</span><span class="v">'+esc(mySub.utr)+'</span></div>';
-  if(mySub.amount!=null)rows+='<div class="merow"><span class="k">Amount</span><span class="v">₹'+esc(mySub.amount)+'</span></div>';
+  if(mySub.amount!=null)rows+='<div class="merow"><span class="k">Amount</span><span class="v">'+priceLabel(mySub.amount)+'</span></div>';
   if(mySub.created_at)rows+='<div class="merow"><span class="k">Submitted On</span><span class="v">'+
    esc(new Date(mySub.created_at).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}))+'</span></div>';
  }
@@ -1905,12 +1908,12 @@ function meHTML(){
  if(couponCount&&!adm)
   rows+='<div class="merow"><span class="k">Coupon Unlocks</span><span class="v">🎟️ '+couponCount+' premium prompt'+(couponCount===1?"":"s")+' unlocked with coupon</span></div>';
  if(!approved&&!loading)
-  rows+='<div class="merow"><span class="k">Premium Price</span><span class="v">'+esc(S().price)+' Lifetime (one-time)</span></div>';
+  rows+='<div class="merow"><span class="k">Premium Price</span><span class="v">'+priceLabel()+' (one-time)</span></div>';
  var actions="";
  if(adm)actions+='<a class="pillbtn" href="#/admin">👑 Open Admin Panel</a>';
  if(approved)actions+='<a class="pillbtn green" href="#/prompts?type=premium">🔓 Browse Premium Prompts</a>';
  else if(st==="pending")actions+='<a class="pillbtn" href="#/join">⏳ View Subscription Status</a>';
- else if(!loading)actions+='<a class="pillbtn" href="#/join">⭐ Get Premium Lifetime — '+esc(S().price)+' one-time</a>';
+ else if(!loading)actions+='<a class="pillbtn" href="#/join">⭐ Get Premium — '+priceLabel()+'</a>';
  actions+='<button class="pillbtn danger" id="userLogout">Log Out</button>';
  return head+'<div class="mewrap"><div class="profilecard">'+
   '<div class="profilehead"><div class="avatarbig">'+ini+dot+'</div>'+
@@ -1939,7 +1942,7 @@ function adminHTML(){
   var freeN=DB.prompts.filter(function(x){return x.type==="free"}).length;
   var premN=DB.prompts.length-freeN;
   head+='<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px">'+
-   '<p class="hint" style="margin:0;flex:1;min-width:min(260px,100%)">Subscription: <b>'+esc(S().price)+' Lifetime</b> (one-time payment — pay once, premium forever). Neeche saare numbers live Supabase data se aate hain.</p>'+
+   '<p class="hint" style="margin:0;flex:1;min-width:min(260px,100%)">Subscription: <b>'+priceLabel()+'</b> (one-time payment — pay once, premium forever). Neeche saare numbers live Supabase data se aate hain.</p>'+
    '<button class="smallbtn" id="dashRefresh">↻ Refresh</button></div>'+
    '<div class="dashgrid">'+
    '<div class="statcard"><div class="sl">📋 Total Prompts</div><div class="sv">'+DB.prompts.length+'</div>'+
@@ -2007,13 +2010,13 @@ function adminHTML(){
   var s=S();
   head+='<div class="panel"><h2>Website <span>Settings</span></h2>'+
    '<div class="two"><div><label class="fl">Site Name</label><input class="inp" id="sName" value="'+esc(s.siteName)+'"></div>'+
-   '<div><label class="fl">Premium Price (Lifetime, one-time)</label><input class="inp" id="sPrice" value="'+esc(s.price)+'"></div></div>'+
+   '<div><label class="fl">Premium Price (shown as '+priceLabel()+')</label><input class="inp" id="sPrice" value="'+esc(s.price)+'"></div></div>'+
    '<label class="fl">Hero Tagline (HTML works, e.g. &lt;b&gt;name&lt;/b&gt;)</label><textarea class="inp" id="sTag" rows="2">'+esc(s.tagline)+"</textarea>"+
    '<h2 style="margin-top:28px">Payment <span>Settings</span></h2>'+
    '<label class="fl">UPI QR Code Image URL</label><input class="inp" id="sQr" value="'+esc(s.qrImage||"")+'" placeholder="https://... (QR code image link)">'+
    (s.qrImage?'<div class="qrbox" style="margin:14px 0"><img src="'+esc(s.qrImage)+'" alt="Current UPI QR code"><p>Current QR code</p></div>':"")+
    '<label class="fl">UPI ID</label><input class="inp" id="sUpi" value="'+esc(s.upiId||"")+'" placeholder="e.g. yourname@okhdfcbank">'+
-   '<p class="hint">QR image, UPI ID and the premium Lifetime price above are saved to Supabase (settings key "payment") when you are logged in as admin, and shown on the subscription page. Users pay this amount once and premium stays unlocked for lifetime — there is no monthly charge.</p>'+
+   '<p class="hint">QR image, UPI ID and the premium price above (shown everywhere as <b>'+priceLabel()+'</b>) are saved to Supabase (settings key "payment") when you are logged in as admin, and shown on the subscription page. Users pay this amount once and premium stays unlocked for lifetime — there is no monthly charge.</p>'+
    '<h2 style="margin-top:28px">Footer <span>Social Links</span></h2>'+
    '<div class="two"><div><label class="fl">YouTube Link</label><input class="inp" id="sYt" value="'+esc(s.youtube)+'"></div>'+
    '<div><label class="fl">Instagram Link</label><input class="inp" id="sIg" value="'+esc(s.instagram)+'"></div>'+
@@ -2521,9 +2524,9 @@ function bind(){
    setDash("dashRevenue","₹"+revenue.toLocaleString("en-IN"));
    dbl.innerHTML=buyers.length?buyers.map(function(r){
     return '<div class="admrow"><div style="flex:1;min-width:200px"><h4>'+esc(r.email||"—")+'</h4>'+
-     '<p class="m">UTR: <b>'+esc(r.utr||"—")+'</b> • ₹'+esc(r.amount==null?"—":Number(r.amount).toLocaleString("en-IN"))+
+     '<p class="m">UTR: <b>'+esc(r.utr||"—")+'</b> • '+esc(r.amount==null?"—":priceLabel(r.amount))+
      ' • 🗓 '+esc(dashDate(r.created_at))+' &nbsp;<span class="tag approved">♾️ Lifetime</span></p></div></div>';}).join("")
-    :'<p class="hint">Abhi koi buyer nahi hai. Jab koi user '+esc(S().price)+' Lifetime subscription buy karke approve hoga, woh yahan dikhega.</p>';
+    :'<p class="hint">Abhi koi buyer nahi hai. Jab koi user '+priceLabel()+' subscription buy karke approve hoga, woh yahan dikhega.</p>';
    var dcl=$("dashCouponList");
    if(!Array.isArray(reds)){
     setDash("dashCoupons","—");
@@ -2555,7 +2558,7 @@ function bind(){
     var d=r.created_at?new Date(r.created_at).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):"—";
     var st=String(r.status||"pending");
     return '<div class="admrow"><div style="flex:1;min-width:200px"><h4>'+esc(r.email||"—")+'</h4>'+
-     '<p class="m">UTR: <b>'+esc(r.utr||"—")+'</b> • ₹'+esc(r.amount==null?"—":r.amount)+' • 🗓 '+esc(d)+
+     '<p class="m">UTR: <b>'+esc(r.utr||"—")+'</b> • '+esc(r.amount==null?"—":priceLabel(r.amount))+' • 🗓 '+esc(d)+
      ' &nbsp;<span class="tag '+esc(st)+'">'+esc(st)+'</span></p></div>'+
      (st==="pending"?'<div class="acts"><button class="smallbtn" data-approve="'+esc(r.id)+'">✅ Approve</button>'+
       '<button class="smallbtn danger" data-reject="'+esc(r.id)+'">❌ Reject</button></div>':"")+'</div>';}).join("");
