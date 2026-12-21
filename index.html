@@ -186,7 +186,10 @@ section.block{padding:clamp(24px,4.5vw,38px) 0 6px;position:relative}
  .card:hover,.card:focus-within{transform:translateY(-5px) scale(1.03);border-color:rgba(239,68,68,.35);box-shadow:var(--cardShadowHover);z-index:5;will-change:transform}
 }
 .cardbody{padding:14px 6px 6px;display:flex;flex-direction:column;gap:9px;flex:1;min-width:0}
-.card h3{font-size:16.5px;line-height:1.4;font-weight:700;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word;cursor:pointer}
+/* Card title sirf ek line me: jitna fit ho utna dikhe, baaki … se cut;
+   pura title card kholne par detail page ke andar dikhta hai. Fixed
+   one-line height se har card ka button ek hi jagah align rehta hai. */
+.card h3{font-size:16.5px;line-height:1.4;font-weight:700;display:block;height:1.4em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .card h3:hover{color:var(--purple)}
 .desc{color:var(--mut);font-size:13.5px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .meta{color:var(--mut);font-size:13px;display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center}
@@ -211,7 +214,9 @@ section.block{padding:clamp(24px,4.5vw,38px) 0 6px;position:relative}
 .pillbtn:hover{filter:brightness(1.14)}
 .pillbtn.green{background:var(--mintGrad);color:#fff;box-shadow:0 4px 12px rgba(34,197,94,.26)}
 .pillbtn.ghost{background:transparent;color:var(--txt);border:2px solid var(--line);box-shadow:none}
-.fullbtn{width:100%;border-radius:999px;padding:14px 16px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;font-size:13px;min-height:48px}
+/* Join to Unlock / Get Free Access: hamesha ek hi line me, wrap kabhi
+   nahi, har card me same height aur bottom par same position. */
+.fullbtn{width:100%;border-radius:999px;padding:0 12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;font-size:13px;line-height:1;height:48px;min-height:48px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;justify-content:center;flex:none;margin-top:auto}
 .fullbtn.green{background:var(--mintGrad);color:#fff;box-shadow:0 4px 12px rgba(34,197,94,.24)}
 .fullbtn.green:hover{filter:brightness(1.08)}
 .fullbtn.red{background:var(--btnGrad);color:#fff;box-shadow:0 4px 12px rgba(220,38,38,.32)}
@@ -496,14 +501,14 @@ html.modal-open,body.modal-open{overflow:hidden;overscroll-behavior:none}
  .card{border-radius:20px;padding:9px;border:1px solid var(--cardBorder);background:var(--cardSurface);box-shadow:var(--cardShadow)}
  .card .cov{border-radius:13px}
  .cardbody{padding:11px 4px 5px;gap:7px}
- .card h3{font-size:13.5px;line-height:1.35;-webkit-line-clamp:2;min-height:2.7em}
+ .card h3{font-size:13.5px;line-height:1.35;height:1.35em}
  .card .desc,.card .meta{display:none}
  .cardtop{flex-wrap:nowrap;gap:6px}
  .catpill{font-size:9.5px;padding:3px 8px;letter-spacing:.03em;min-width:0}
  .status{font-size:10.5px;flex:none;white-space:nowrap}
  .badge{top:6px;right:6px;font-size:9px;padding:4px 8px}
  .cov .play{width:34px;height:34px;font-size:12px}
- .fullbtn{padding:11px 6px;font-size:11px;min-height:44px;letter-spacing:.03em;margin-top:3px}
+ .fullbtn{padding:0 4px;font-size:clamp(10px,2.9vw,11px);height:44px;min-height:44px;letter-spacing:.02em;margin-top:auto}
 }
 
 /* hover pop: rounded corners stay fully rounded, no square outline/box behind */
@@ -1596,7 +1601,7 @@ function cardHTML(p){
  var free=p.type==="free", unlocked=!free&&isUnlocked(p);
  return '<article class="card" data-open-card="'+p.id+'">'+cover(p,true)+'<div class="cardbody">'+
  '<div class="cardtop"><span class="catpill">'+esc(p.category)+'</span><span class="status '+(free||unlocked?"free":"prem")+'">'+(free?"● Free":unlocked?"● Unlocked":"● Premium")+"</span></div>"+
- '<h3 data-open="'+p.id+'">'+esc(p.title)+"</h3>"+
+ '<h3 data-open="'+p.id+'" title="'+esc(p.title)+'">'+esc(p.title)+"</h3>"+
  (p.desc?'<p class="desc">'+esc(p.desc)+"</p>":"")+
  '<p class="meta"><span>📄 Skill File</span>'+(p.updated?"<span>🗓 "+esc(p.updated)+"</span>":"")+"</p>"+
  '<div class="sp"></div>'+
