@@ -70,8 +70,10 @@ header{position:sticky;top:10px;z-index:60;padding:0 clamp(10px,2.5vw,20px)}
 .mcard .cov{border-radius:14px}
 .mcard:active{transform:translateY(-2px) scale(1.02)}
 .mcard p{font-size:11.5px;font-weight:800;text-transform:uppercase;line-height:1.4;padding:10px 4px 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;height:calc(2.8em + 22px)}
-.profile{text-align:center;position:relative;z-index:2;padding:0 clamp(14px,4vw,36px)}
-/* text-only logo: sirf "MrAarif" wordmark, koi image nahi */
+/* home categories: hero me MrAarif/tagline/Subscribe ki jagah sliding chips strip */
+.homecats{position:relative;z-index:2}
+.homecats .chips{padding:2px 2px 8px}
+/* text-only logo: sirf "MrAarif" wordmark, koi image nahi (footer me) */
 .wordmark{font-family:Poppins,Inter,system-ui,sans-serif;font-size:clamp(40px,9vw,64px);font-weight:800;font-style:normal;line-height:1.05;letter-spacing:-.02em;overflow-wrap:break-word}
 .wordmark:after{content:"";display:block;width:64px;height:4px;border-radius:99px;background:linear-gradient(90deg,var(--txt),#dc2626);margin:16px auto 0}
 .wordmark span{background:var(--headGrad);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -1078,12 +1080,11 @@ function homeHTML(){
  var strip=DB.prompts.slice(0,10).concat(DB.prompts.slice(0,10)).map(function(p){
    return '<div class="mcard" data-open="'+p.id+'" title="'+esc(p.title)+'">'+cover(p,true,"noopen")+"<p>"+esc(p.title)+"</p></div>";
  }).join("");
- var nm=(S().siteName||"MrAarif Prompts").trim().split(/\s+/);
+ var catChips='<button class="chip on" data-homecat="all">All <small>'+DB.prompts.length+"</small></button>"+
+  DB.categories.map(function(c){var n=DB.prompts.filter(function(p){return p.category===c.name}).length;
+   return '<button class="chip" data-homecat="'+esc(c.name)+'">'+esc(c.name)+" <small>"+n+"</small></button>"}).join("");
  return '<div class="hero"><div class="marquee" aria-hidden="false"><div class="mtrack">'+strip+"</div></div>"+
- '<div class="profile"><h1 class="wordmark">'+brandHTML()+"</h1>"+
- '<p class="tagline">'+S().tagline+"</p>"+
- '<a class="subbtn" href="'+esc(S().youtube)+'" target="_blank" rel="noopener">▶ Subscribe on YouTube</a>'+
- '</div></div>'+
+ '<div class="wrap homecats"><div class="chips" role="group" aria-label="Category filter">'+catChips+"</div></div></div>"+
  '<section class="block band"><div class="wrap"><div class="sec-head"><h2>Free <span>Prompts</span></h2><p>Copy without logging in and make your video today</p></div>'+
  '<div class="grid" id="freeList">'+free.slice(0,state.freeShown).map(cardHTML).join("")+"</div>"+
  (free.length>state.freeShown?'<div class="loadwrap"><button class="pillbtn" id="moreFree">Load More Free Prompts →</button></div>':"")+
@@ -1401,6 +1402,12 @@ function bind(){
  var sb=$("sortBtn");if(sb)sb.onclick=function(){state.sort=state.sort==="new"?"views":state.sort==="views"?"az":"new";render()};
  document.querySelectorAll("[data-type]").forEach(function(b){b.onclick=function(){state.type=b.getAttribute("data-type");state.browseShown=12;render()}});
  document.querySelectorAll("[data-cat]").forEach(function(b){b.onclick=function(){state.cat=b.getAttribute("data-cat");state.browseShown=12;render()}});
+ document.querySelectorAll("[data-homecat]").forEach(function(b){b.onclick=function(){
+  var cat=b.getAttribute("data-homecat");
+  state.cat=cat;state.type="all";state.q="";state.browseShown=12;
+  var target=cat==="all"?"#/prompts":"#/prompts?cat="+encodeURIComponent(cat);
+  if(location.hash===target)render();else location.hash=target;
+ }});
  var sbl=document.querySelector("[data-sbload]");
  if(sbl){var lp=null;DB.prompts.forEach(function(x){if(x.id===sbl.getAttribute("data-sbload"))lp=x});
   if(lp)sbFetchPremium(lp).then(function(t){sbl.textContent=t})
