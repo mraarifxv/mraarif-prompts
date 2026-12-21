@@ -543,6 +543,16 @@ html.modal-open,body.modal-open{overflow:hidden;overscroll-behavior:none}
 .reffig .refimg{width:100%;aspect-ratio:4/5;height:auto;object-fit:cover;object-position:center top;display:block;border-radius:12px;border:1px solid var(--line);background:#000}
 /* download button chhota sa, image ke theek neeche usi column me */
 .dlbtn{width:100%;margin-top:6px;min-height:40px;padding:8px 4px;font-size:11.5px;letter-spacing:.02em;line-height:1.3}
+/* app WebView save sheet: blob download wahan chup-chaap fail hota
+   hai, isliye Download (data-URI) / Share / Open / Copy ke saaf
+   button ek popup me — image preview par long-press se bhi save */
+.dlsheet{text-align:center}
+.dlsheet h3{padding:0 40px}
+.dlsheet h3 span{background:var(--headGrad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.dlname{font-weight:800;font-size:14.5px;line-height:1.45;margin:10px 0 14px;overflow-wrap:anywhere}
+.dlpreview{display:block;width:100%;max-height:46vh;max-height:46dvh;object-fit:contain;border-radius:16px;border:1px solid var(--line);background:#000;margin:0 auto 14px;-webkit-touch-callout:default}
+.dlactions{display:grid;gap:11px}
+.dlactions .pillbtn{width:100%;padding:15px 18px;line-height:1.4}
 @media(max-width:400px){.dlbtn{font-size:11px;padding:8px 2px}.refgrid{gap:10px 8px}.refgrid.single{grid-template-columns:minmax(0,calc(50% - 4px))}}
 .refrow{display:flex;gap:8px;align-items:center;margin-top:8px}
 .refrow .inp{flex:1}
@@ -2619,15 +2629,25 @@ function render(keepY){
  else scrollInstant(0);
  bind();
 }
-/* ---------- reference image download ----------
-   Cross-origin URL par sirf download attribute kaam nahi karta, isliye
-   image ko fetch karke blob URL se download karte hain. Data-URI image
-   ko bina fetch ke seedha blob me badalte hain. iPhone/iPad Safari par
-   blob download aksar chup-chaap fail hota hai, wahan share sheet
-   ("Save Image") use karte hain. Fetch fail ho (image host CORS na de)
-   to image naye tab me kholte hain; async ke baad popup blocker roke to
-   button khud "Open Image" ban jata hai taaki agla tap fresh gesture
-   ke saath tab khol sake. */
+/* ---------- download engine: skill file (.md) + reference image ----------
+   Web aur Android/iPhone app (WebView) dono me kaam karne ke liye
+   ek hi multi-fallback tareeka hai, kyunki har jagah alag cheez
+   fail hoti hai:
+   1. navigator.share file — iPhone/iPad aur app me sabse bharosemand
+      ("Save Image" / "Save to Files"). User cancel kare (AbortError)
+      to wahi ruk jate hain, zabardasti dusra popup nahi kholte.
+   2. Blob URL anchor download — aam browser (Chrome/Safari/desktop)
+      me seedha sahi filename ke saath download.
+   3. App WebView me blob anchor chup-chaap fail ho jata hai (koi
+      error bhi nahi aata), isliye wahan save sheet khulti hai:
+      data-URI download button (sahi filename ke saath), Share/Save,
+      Open in New Tab, aur image par long-press / skill file Copy —
+      inme se koi na koi raasta har app me kaam karta hai.
+   Reference image cross-origin ho to pehle fetch karke blob banate
+   hain; fetch fail ho (host CORS na de) to direct link download /
+   naye tab me open karte hain. Fetched image button par cache rehti
+   hai, taaki dusra tap fresh gesture ke saath share kar sake
+   (async fetch ke baad share aksar browser rok deta hai). */
 function imgExt(blobType,url){
  var map={"image/jpeg":"jpg","image/jpg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","image/avif":"avif","image/svg+xml":"svg","image/bmp":"bmp","image/heic":"heic","image/heif":"heif"};
  var t=String(blobType||"").split(";")[0].trim().toLowerCase();
@@ -2650,29 +2670,169 @@ function dataUriBlob(url){
  }
  return new Blob([bytes],{type:type});
 }
-/* Blob ko file ki tarah save karo (reference image aur .md skill
-   file dono ke liye): aam browser/Android par seedha download,
-   iPhone par share sheet (Save to Files) kyunki wahan anchor
-   download hamesha kaam nahi karta; share fail ho to download. */
-function saveBlobDownload(blob,filename){
- function anchorSave(){
-  var obj=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=obj;a.download=filename;a.rel="noopener";
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(function(){URL.revokeObjectURL(obj)},60000);
-  return "downloaded";
- }
- var isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
- if(isIOS&&navigator.share&&navigator.canShare&&typeof File==="function"){
+/* Kaunsi jagah chal rahe hain: aam browser, iPhone, ya app ke andar
+   wala WebView. Android WebView ke UA me "; wv)" hota hai; iPhone
+   app (WKWebView) ke UA me "Safari/" nahi hota, jabki asli Safari
+   me hamesha hota hai — yahi pehchan hai. */
+function dlEnv(){
+ var ua=navigator.userAgent||"";
+ var isIOS=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+ var isAndroid=/Android/i.test(ua);
+ var androidWV=isAndroid&&(/;\s*wv\)/i.test(ua)||/\bwv\b/i.test(ua));
+ var iosWV=isIOS&&!/Safari\//i.test(ua);
+ var standalone=!!navigator.standalone||
+  (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches);
+ return {isIOS:isIOS,isAndroid:isAndroid,isWebView:androidWV||iosWV,standalone:standalone};
+}
+function dlMime(filename,type){
+ var t=String(type||"").split(";")[0].trim().toLowerCase();
+ if(t)return t;
+ var ext=(String(filename||"").match(/\.([a-z0-9]+)$/i)||[])[1]||"";
+ var map={jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",
+  gif:"image/gif",svg:"image/svg+xml",avif:"image/avif",bmp:"image/bmp",
+  heic:"image/heic",heif:"image/heif",md:"text/markdown",txt:"text/plain",
+  json:"application/json",pdf:"application/pdf"};
+ return map[ext.toLowerCase()]||"application/octet-stream";
+}
+/* Share ke liye File banao; kuch browser .md / text/markdown share
+   nahi karte, wahan text/plain type se wahi filename share karte
+   hain. Share mumkin hi na ho to null. */
+function dlFile(blob,filename){
+ if(typeof File!=="function"||!navigator.share||!navigator.canShare)return null;
+ var mime=dlMime(filename,blob.type),types=[mime],i,file;
+ if(/\.md$/i.test(filename)&&mime!=="text/plain")types.push("text/plain");
+ if(mime.indexOf("image/")!==0&&mime!=="application/octet-stream")
+  types.push("application/octet-stream");
+ for(i=0;i<types.length;i++){
   try{
-   var file=new File([blob],filename,{type:blob.type||"image/jpeg"});
-   if(navigator.canShare({files:[file]})){
-    return navigator.share({files:[file]}).then(function(){return "shared"},
-     function(e){if(e&&e.name==="AbortError")throw e;return anchorSave()});
-   }
-  }catch(e){if(e&&e.name==="AbortError")return Promise.reject(e)}
+   file=new File([blob],filename,{type:types[i]});
+   if(navigator.canShare({files:[file]}))return file;
+  }catch(e){}
  }
- return Promise.resolve(anchorSave());
+ return null;
+}
+function anchorDownload(href,filename,newTab){
+ var a=document.createElement("a");
+ a.href=href;
+ if(filename)a.download=filename;
+ a.rel="noopener";
+ if(newTab)a.target="_blank";
+ document.body.appendChild(a);a.click();a.remove();
+}
+function blobAnchorSave(blob,filename){
+ var obj=URL.createObjectURL(blob);
+ anchorDownload(obj,filename,false);
+ setTimeout(function(){URL.revokeObjectURL(obj)},60000);
+ return "downloaded";
+}
+function blobDataUrl(blob){
+ return new Promise(function(resolve,reject){
+  try{
+   var r=new FileReader();
+   r.onload=function(){resolve(String(r.result||""))};
+   r.onerror=function(){reject(r.error||new Error("read failed"))};
+   r.readAsDataURL(blob);
+  }catch(e){reject(e)}
+ });
+}
+/* App WebView wali save sheet: data-URI download (sahi filename),
+   Share/Save, Open in New Tab — aur image preview par long-press,
+   skill file ke liye Copy. Button asli <a>/<button> hain, isliye
+   user ka tap fresh gesture hota hai aur app ka download handler
+   (agar hai) data-URI + filename pakad leta hai. Badi image
+   (12MB+) par data-URI nahi banate, wahan preview/share/open hi
+   raasta hai taaki app hang na ho. */
+function openSaveSheet(blob,filename,opts){
+ opts=opts||{};
+ var isImage=opts.kind==="image"||/^image\//i.test(blob.type||"");
+ var objUrl="";try{objUrl=URL.createObjectURL(blob)}catch(e){}
+ var dataP=(blob.size<=12*1024*1024)
+  ?blobDataUrl(blob).catch(function(){return ""})
+  :Promise.resolve("");
+ return dataP.then(function(dataUrl){
+  var dlHref=dataUrl||objUrl;
+  var openHref=opts.directUrl||dataUrl||objUrl;
+  var canShare=!!dlFile(blob,filename);
+  var html='<button class="x" data-close aria-label="Close">✕</button>'+
+   '<div class="dlsheet"><h3>⬇ Save <span>'+(isImage?"Image":"Skill File")+"</span></h3>"+
+   '<p class="dlname">'+esc(filename)+"</p>"+
+   (isImage&&objUrl?'<img class="dlpreview" id="dlSheetImg" alt="Reference image — long-press to save">':"")+
+   '<p class="hint" style="text-align:center;margin:0 0 14px">'+
+   (isImage
+    ?"Tap Download to save the image. If it does not start in the app, tap Share / Save — or long-press the image above and choose Save Image."
+    :"Tap Download to save the .md file. If it does not start in the app, tap Share / Save to Files — or Copy the full skill file below.")+
+   "</p>"+
+   '<div class="dlactions">'+
+   (dlHref?'<a class="pillbtn green" id="dlSheetDownload" href="#" rel="noopener">⬇ Download '+(isImage?"Image":"Skill File (.md)")+"</a>":"")+
+   (canShare?'<button type="button" class="pillbtn" id="dlSheetShare">📤 Share / Save</button>':"")+
+   (openHref?'<a class="pillbtn ghost" id="dlSheetOpen" href="#" target="_blank" rel="noopener">↗ Open in New Tab</a>':"")+
+   (!isImage&&opts.text?'<button type="button" class="pillbtn ghost" id="dlSheetCopy">📋 Copy Skill File</button>':"")+
+   "</div></div>";
+  openModal(html);
+  var modal=$("modal");
+  modal.style.maxWidth="460px";
+  modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");
+  modal.setAttribute("aria-label",isImage?"Save reference image":"Save skill file");
+  bindModal();
+  var img=$("dlSheetImg");if(img)img.src=objUrl;
+  var dlA=$("dlSheetDownload");
+  if(dlA){dlA.href=dlHref;dlA.download=filename;
+   dlA.onclick=function(){
+    setTimeout(function(){toast("⬇ Download started — check your Downloads / Files")},350);};}
+  var openA=$("dlSheetOpen");
+  if(openA)openA.href=openHref;
+  var shareBtn=$("dlSheetShare");
+  if(shareBtn)shareBtn.onclick=function(){
+   var file=dlFile(blob,filename);
+   if(!file){toast("Share is not available here — use Download");return}
+   navigator.share({files:[file],title:filename}).then(function(){
+    toast(isImage?"⬇ Image ready — tap Save Image":"⬇ Skill file ready — tap Save to Files");
+   },function(e){
+    if(!(e&&e.name==="AbortError"))
+     toast("❌ Share blocked — use Download"+(isImage?" or long-press the image":" or Copy"));});};
+  var copyBtn=$("dlSheetCopy");
+  if(copyBtn)copyBtn.onclick=function(){
+   function done(){copyBtn.textContent="✅ Copied!";
+    toast("📋 Skill file copied — paste it into a .md file");
+    setTimeout(function(){copyBtn.textContent="📋 Copy Skill File"},2200)}
+   function fallback(){
+    var ta=document.createElement("textarea");ta.value=opts.text;
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy")}catch(e){}
+    ta.remove();done();}
+   if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(opts.text).then(done,fallback);
+   else fallback();};
+  return "sheet";
+ });
+}
+/* Blob ko file ki tarah save karo — upar wale order me: iPhone/app
+   me pehle share, aam browser me blob download, app WebView me
+   save sheet (data-URI / share / open / copy). Filename hamesha
+   waisa hi rehta hai jaisa caller ne diya (spaces samet). */
+function saveBlobDownload(blob,filename,opts){
+ opts=opts||{};
+ if(!blob||!blob.size)return Promise.reject(new Error("empty file"));
+ filename=String(filename||"download").replace(/[\\/:*?"<>|]/g,"-")
+  .replace(/\s+/g," ").replace(/^[\s-]+|[\s-]+$/g,"")||"download";
+ var env=dlEnv();
+ function sheetOrAnchor(){
+  if(env.isWebView||(env.standalone&&env.isIOS))
+   return openSaveSheet(blob,filename,opts);
+  try{return Promise.resolve(blobAnchorSave(blob,filename))}
+  catch(e){return openSaveSheet(blob,filename,opts)}
+ }
+ var file=(env.isIOS||env.isWebView)?dlFile(blob,filename):null;
+ if(file){
+  var shareP;
+  try{shareP=navigator.share({files:[file],title:filename})}
+  catch(e){shareP=Promise.reject(e)}
+  return Promise.resolve(shareP).then(function(){return "shared"},
+   function(e){
+    if(e&&e.name==="AbortError")throw e; /* user ne khud cancel kiya */
+    return sheetOrAnchor();});
+ }
+ return sheetOrAnchor();
 }
 function downloadRefImage(b){
  var openUrl=b.getAttribute("data-openurl");
@@ -2681,33 +2841,87 @@ function downloadRefImage(b){
  if(!url){toast("Image not available");return}
  var name=(b.getAttribute("data-dlname")||"reference-image").replace(/[^a-z0-9-_]+/gi,"-");
  if(!b._dlOld)b._dlOld=b.textContent;
- b.disabled=true;b.textContent="⏳ Downloading...";
  function done(msg){b.disabled=false;b.textContent=b._dlOld;if(msg)toast(msg)}
- function fail(){
+ function howMsg(how){
+  return how==="shared"?"⬇ Image ready — tap Save Image"
+   :how==="sheet"?"":"⬇ Image downloaded";}
+ function save(blob,filename){
+  /* cache: dusra tap bina fetch ke, fresh gesture ke saath share/
+     download karega — async fetch ke baad share rokne wale browser
+     me bhi dusri baar pakka kaam karega */
+  b._dlBlob=blob;b._dlFilename=filename;
+  return saveBlobDownload(blob,filename,
+   {kind:"image",directUrl:/^https?:\/\//i.test(url)?url:""});
+ }
+ if(b._dlBlob){
+  b.disabled=true;b.textContent="⏳ Saving...";
+  save(b._dlBlob,b._dlFilename||name+"."+imgExt(b._dlBlob.type,url)).then(
+   function(how){done(howMsg(how))},
+   function(e){done(e&&e.name==="AbortError"?"":"❌ Download blocked — try again")});
+  return;
+ }
+ b.disabled=true;b.textContent="⏳ Downloading...";
+ /* Cross-origin fetch fail (host CORS nahi deta) to direct link
+    download: app WebView me anchor click app ke download handler
+    ko URL + sahi filename deta hai, aur button "Open Image" ban
+    jata hai taaki agla tap image khol sake; aam browser me image
+    naye tab me khulti hai (wahan long-press/right-click se save),
+    popup blocker roke to wahi "Open Image" wala dusra tap. */
+ function directFallback(){
   b.disabled=false;
+  var filename=name+"."+imgExt("",url);
+  if(dlEnv().isWebView){
+   try{anchorDownload(url,filename,false)}catch(e){}
+   b.setAttribute("data-openurl",url);
+   b.textContent="↗ Open Image (then long-press to save)";
+   toast("Direct download started — if nothing happens, tap Open Image");
+   return;
+  }
   var w=null;try{w=window.open(url,"_blank","noopener")}catch(e){}
-  if(w){b.textContent=b._dlOld;toast("Image opened in a new tab — long-press it to save");}
+  if(w){b.textContent=b._dlOld;toast("Image opened in a new tab — long-press / right-click it to save");}
   else{
    b.setAttribute("data-openurl",url);
    b.textContent="↗ Open Image (then long-press to save)";
    toast("Direct download blocked — tap the button again to open the image");
   }
  }
+ var saveStage=false;
  function handle(blob){
   if(!blob||!blob.size)throw new Error("empty image");
   var t=String(blob.type||"").toLowerCase();
   if(t.indexOf("text/html")===0||t.indexOf("application/json")===0)throw new Error("not an image");
-  return saveBlobDownload(blob,name+"."+imgExt(blob.type,url));
+  saveStage=true;
+  return save(blob,name+"."+imgExt(blob.type,url));
  }
  var work;
  if(/^data:/i.test(url)){
   try{work=Promise.resolve(handle(dataUriBlob(url)))}catch(e){work=Promise.reject(e)}
  }else{
-  var opts=/^(https?:)?\/\//i.test(url)?{mode:"cors",credentials:"omit"}:undefined;
-  work=fetch(url,opts).then(function(r){if(!r.ok)throw new Error("fetch failed");return r.blob()}).then(handle);
+  var fetchUrl=url;
+  if(/^\/\//.test(fetchUrl))fetchUrl=location.protocol+fetchUrl;
+  /* https page par http image mixed-content se block hoti hai —
+     pehle https wala version try karo */
+  if(location.protocol==="https:"&&/^http:\/\//i.test(fetchUrl))
+   fetchUrl="https://"+fetchUrl.slice(7);
+  var ctrl=(typeof AbortController==="function")?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ctrl.abort()},20000):null;
+  var fopts=/^https?:\/\//i.test(fetchUrl)
+   ?{mode:"cors",credentials:"omit",referrerPolicy:"no-referrer"}:{};
+  if(ctrl)fopts.signal=ctrl.signal;
+  work=fetch(fetchUrl,fopts).then(function(r){
+   if(timer)clearTimeout(timer);
+   if(!r.ok)throw new Error("fetch failed");
+   return r.blob();
+  }).then(handle).catch(function(e){
+   if(timer)clearTimeout(timer);
+   throw e;});
  }
- work.then(function(how){done(how==="shared"?"⬇ Image ready — tap Save Image":"⬇ Image downloaded")},
-  function(e){if(e&&e.name==="AbortError")done("");else fail()});
+ work.then(function(how){done(howMsg(how))},
+  function(e){
+   /* share user ne khud cancel kiya ho to chup raho; fetch timeout
+      wala AbortError bhi yahan aata hai, woh direct link par jayega */
+   if(saveStage&&e&&e.name==="AbortError")done("");
+   else directFallback();});
 }
 /* Poora prompt ek .md skill file ki tarah download karo: upar
    frontmatter (name/description), phir pehli heading, phir poora
@@ -2758,9 +2972,10 @@ function downloadSkillFile(btn){
  var blob;
  try{blob=new Blob([content],{type:"text/markdown;charset=utf-8"})}
  catch(e){restore();toast("❌ Download is not supported in this browser");return}
- saveBlobDownload(blob,filename).then(function(how){
+ saveBlobDownload(blob,filename,{kind:"file",text:content}).then(function(how){
   restore();
-  toast(how==="shared"?"⬇ Skill file ready — tap Save to Files":"⬇ Skill file downloaded (.md)");
+  if(how!=="sheet")
+   toast(how==="shared"?"⬇ Skill file ready — tap Save to Files":"⬇ Skill file downloaded (.md)");
  },function(e){
   restore();
   if(!(e&&e.name==="AbortError"))toast("❌ Download blocked — try again or use Copy Skill File");
