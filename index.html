@@ -420,19 +420,19 @@ footer .wordmark{font-size:clamp(30px,7vw,38px);position:relative;z-index:2}
       <button class="iconbtn burger" id="burger" aria-label="Open menu">☰</button>
       <div class="navlinks">
         <a href="#/">Home</a><a href="#/prompts">All Prompts</a><a href="#/prompts?cat=Tools%20%26%20AI">Tools &amp; AI</a>
-        <a href="#/join">Join Community</a><span class="adminSlot" data-label="Admin" style="display:contents"></span>
+        <a class="joinLink" href="#/join">Join Community</a><span class="adminSlot" data-label="Admin" style="display:contents"></span>
       </div>
     </div>
     <a class="logo" href="#/" aria-label="MrAarif Prompts home"><b id="logoA">MrAarif</b> <span id="logoB">PROMPTS</span></a>
     <div class="navside right">
-      <a class="cta" href="#/join">Get Started</a>
+      <a class="cta" id="ctaBtn" href="#/join">Get Started</a>
       <a class="accountbtn" id="accountBtn" href="#/join" aria-label="Sign up or log in" title="Sign Up / Login"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3.6 3.9-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg></a>
     </div>
   </nav>
   <div class="menu" id="menu">
     <a href="#/">Home</a><a href="#/prompts">All Prompts</a><a href="#/prompts?type=free">Free Prompts</a>
-    <a href="#/prompts?type=premium">Premium Prompts</a><a href="#/join">Join Community</a>
-    <span class="adminSlot" data-label="Admin Panel"></span><span class="accountSlot" style="display:contents"></span><a href="#/join">Get Started →</a>
+    <a href="#/prompts?type=premium">Premium Prompts</a><a class="joinLink" href="#/join">Join Community</a>
+    <span class="adminSlot" data-label="Admin Panel"></span><span class="accountSlot" style="display:contents"></span><a class="joinLink" href="#/join">Get Started →</a>
   </div>
 </header>
 <main id="app"></main>
@@ -1076,6 +1076,9 @@ function sbRefresh(){
   body:JSON.stringify({refresh_token:refreshToken})}).then(function(d){
   sbRefreshPromise=null;
   if(!d||!d.access_token){sbLogout();return false}
+  /* beech me fresh login ho gaya ho (jaise admin login) to purana
+     refresh use overwrite nahi karega — naya session hi rahega */
+  if(!sbSession()||sbSession().refresh_token!==refreshToken)return !!sbToken();
   sbStoreSession({access_token:d.access_token,
    refresh_token:d.refresh_token||refreshToken,
    expires_at:Date.now()+((Number(d.expires_in)||3600)*1000),
@@ -1381,7 +1384,7 @@ function cardHTML(p){
  "</div></article>";
 }
 function bcardHTML(p){return cardHTML(p)}
-var state={freeShown:8,premShown:8,recentShown:8,browseShown:12,q:"",type:"all",cat:"all",sort:"new"};
+var state={homeShown:8,browseShown:12,q:"",type:"all",cat:"all",sort:"new",homeSel:"recent"};
 function applyChrome(){
  var nm=(S().siteName||"MrAarif Prompts").trim().split(/\s+/);
  $("logoA").textContent=nm.slice(0,-1).join(" ")||nm[0];
@@ -1390,6 +1393,16 @@ function applyChrome(){
  var adm=isAdmin();
  document.querySelectorAll(".adminSlot").forEach(function(el){
   el.innerHTML=adm?'<a href="#/admin">'+el.getAttribute("data-label")+"</a>":"";});
+ /* Admin ko Join/Subscribe ka koi button nahi dikhega — header/menu ke
+    Join links chhup jayenge aur Get Started ki jagah seedha
+    Admin Panel button aayega. Normal user ke liye sab waisa hi. */
+ document.querySelectorAll(".joinLink").forEach(function(el){
+  el.style.display=adm?"none":"";});
+ var cta=$("ctaBtn");
+ if(cta){
+  if(adm){cta.href="#/admin";cta.textContent="👑 Admin Panel";}
+  else{cta.href="#/join";cta.textContent="Get Started";}
+ }
  /* top-right Me/profile: circle me sirf person icon, baki kuch nahi.
     Login na ho to click par Login/Sign Up form (#/join) khulta hai;
     login ho to wahi icon red bhara hua dikhta hai aur click par
@@ -1415,7 +1428,7 @@ function applyChrome(){
  $("footer").innerHTML='<div class="wordmark">'+brandHTML()+"</div>"+
   '<p class="tagline" style="margin-bottom:18px">'+S().tagline+"</p>"+
   '<a class="subbtn" href="'+esc(S().youtube)+'" target="_blank" rel="noopener">▶ Subscribe on YouTube</a>'+
-  '<nav class="footlinks" aria-label="Footer"><a href="#/">Home</a><a href="#/prompts">All Prompts</a><a href="#/prompts?type=free">Free</a><a href="#/prompts?type=premium">Premium</a><a href="#/join">Join</a>'+(loggedIn?'<a href="#/me">Me</a>':'<a href="#/join">Sign Up</a>')+(adm?'<a href="#/admin">Admin</a>':"")+'</nav>'+
+  '<nav class="footlinks" aria-label="Footer"><a href="#/">Home</a><a href="#/prompts">All Prompts</a><a href="#/prompts?type=free">Free</a><a href="#/prompts?type=premium">Premium</a>'+(adm?"":'<a href="#/join">Join</a>')+(loggedIn?'<a href="#/me">Me</a>':'<a href="#/join">Sign Up</a>')+(adm?'<a href="#/admin">Admin</a>':"")+'</nav>'+
   '<div class="socials"><a href="'+esc(S().youtube)+'" target="_blank" rel="noopener" aria-label="YouTube">YT</a>'+
   '<a href="'+esc(S().instagram)+'" target="_blank" rel="noopener" aria-label="Instagram">IG</a>'+
   '<a href="'+esc(S().facebook)+'" target="_blank" rel="noopener" aria-label="Facebook">FB</a></div>'+
@@ -1431,55 +1444,54 @@ function recentList(){
  return DB.prompts.slice().sort(function(a,b){return promptTime(b)-promptTime(a)});}
 /* Ek hi sliding categories strip — home aur All Prompts dono jagah:
    All, phir Free, phir Recent chip, phir saari categories.
-   Strip me Premium chip nahi hai (Premium section home par waise
-   hi rehta hai). Ek time par ek hi chip select hota hai: Free =
-   sirf free prompts, Recent = latest uploaded pehle (free+premium),
-   category = us category ke prompts, All = sab. */
-function catChipsHTML(){
+   Strip me Premium chip nahi hai. Ek time par ek hi chip select
+   hota hai: Free = sirf free prompts, Recent = latest uploaded
+   pehle (free+premium), category = us category ke prompts,
+   All = sab. Home par chip state.homeSel se chalta hai (default
+   Recent — site khulte hi latest prompts pehle dikhte hain),
+   All Prompts page par state.type/state.cat se, taaki dono
+   jagah ki selection ek dusre ko na badle. */
+function catChipsHTML(home){
  var nf=DB.prompts.filter(function(p){return p.type==="free"}).length;
- var allOn=state.type==="all"&&state.cat==="all";
- return '<button class="chip '+(allOn?"on":"")+'" data-cat="all" aria-pressed="'+allOn+'">All <small>'+DB.prompts.length+"</small></button>"+
-  '<button class="chip freechip '+(state.type==="free"?"on":"")+'" data-type="free" aria-pressed="'+(state.type==="free")+'">🟢 Free <small>'+nf+"</small></button>"+
-  '<button class="chip recentchip '+(state.type==="recent"?"on":"")+'" data-type="recent" aria-pressed="'+(state.type==="recent")+'">🕐 Recent</button>'+
+ var sel=home?state.homeSel:null;
+ var allOn=home?sel==="all":state.type==="all"&&state.cat==="all";
+ var freeOn=home?sel==="free":state.type==="free";
+ var recentOn=home?sel==="recent":state.type==="recent";
+ var dh=home?' data-home="1"':"";
+ return '<button class="chip '+(allOn?"on":"")+'" data-cat="all"'+dh+' aria-pressed="'+allOn+'">All <small>'+DB.prompts.length+"</small></button>"+
+  '<button class="chip freechip '+(freeOn?"on":"")+'" data-type="free"'+dh+' aria-pressed="'+freeOn+'">🟢 Free <small>'+nf+"</small></button>"+
+  '<button class="chip recentchip '+(recentOn?"on":"")+'" data-type="recent"'+dh+' aria-pressed="'+recentOn+'">🕐 Recent</button>'+
   DB.categories.map(function(c){var n=DB.prompts.filter(function(p){return p.category===c.name}).length;
-   var on=state.type==="all"&&state.cat===c.name;
-   return '<button class="chip '+(on?"on":"")+'" data-cat="'+esc(c.name)+'" aria-pressed="'+on+'">'+esc(c.name)+" <small>"+n+"</small></button>"}).join("");
+   var on=home?sel===c.name:state.type==="all"&&state.cat===c.name;
+   return '<button class="chip '+(on?"on":"")+'" data-cat="'+esc(c.name)+'"'+dh+' aria-pressed="'+on+'">'+esc(c.name)+" <small>"+n+"</small></button>"}).join("");
 }
 function homeHTML(){
- /* Strip me Premium chip nahi hai — All Prompts ke Premium link se
-    aakar home khule to koi chip select na dikhne ki jagah All wala
-    normal home (Free + Premium sections) dikhao. */
- if(state.type==="premium")state.type="all";
- var inCat=function(p){return state.cat==="all"||p.category===state.cat};
- var free=DB.prompts.filter(function(p){return p.type==="free"&&inCat(p)});
- var prem=DB.prompts.filter(function(p){return p.type==="premium"&&inCat(p)});
- var catNote=state.cat==="all"?"":" in "+esc(state.cat);
- var freeSec='<section class="block band"><div class="wrap"><div class="sec-head"><h2>Free <span>Prompts</span></h2><p>Copy without logging in and make your video today'+catNote+"</p></div>"+
-  (free.length?'<div class="grid" id="freeList">'+free.slice(0,state.freeShown).map(cardHTML).join("")+"</div>"
-   :'<div class="empty"><h3 style="margin-bottom:8px">No free prompts here 😕</h3><p>Try another category.</p></div>')+
-  (free.length>state.freeShown?'<div class="loadwrap"><button class="pillbtn" id="moreFree">Load More Free Prompts →</button></div>':"")+
-  "</div></section>";
- var premSec='<section class="block band"><div class="wrap"><div class="sec-head"><h2>Premium <span>Prompts</span></h2><p>Master prompts that raise your chances of going viral the most'+catNote+"</p></div>"+
-  (prem.length?'<div class="grid" id="premList">'+prem.slice(0,state.premShown).map(cardHTML).join("")+"</div>"
-   :'<div class="empty"><h3 style="margin-bottom:8px">No premium prompts here 😕</h3><p>Try another category.</p></div>')+
-  (prem.length>state.premShown?'<div class="loadwrap"><button class="pillbtn" id="morePrem">Load More Premium Prompts →</button></div>':"")+
-  '<div class="loadwrap" style="margin-top:-4px"><a class="pillbtn ghost" href="#/prompts" style="display:inline-block">See All Prompts →</a></div>'+
-  "</div></section>";
- /* Recent chip select ho to sirf Recent section: sabse latest
-    uploaded prompts pehle, free + premium dono ek saath, Load More
-    ke saath. Naya upload hote hi wo sabse upar aayega. */
- var recent=recentList();
- var recentSec='<section class="block band"><div class="wrap"><div class="sec-head"><h2>Recent <span>Prompts</span></h2><p>Latest uploaded prompts first — free and premium together</p></div>'+
-  (recent.length?'<div class="grid" id="recentList">'+recent.slice(0,state.recentShown).map(cardHTML).join("")+"</div>"
-   :'<div class="empty"><h3 style="margin-bottom:8px">No prompts yet 😕</h3><p>New prompts will appear here first.</p></div>')+
-  (recent.length>state.recentShown?'<div class="loadwrap"><button class="pillbtn" id="moreRecent">Load More Recent Prompts →</button></div>':"")+
+ /* Home par EK hi prompts list hai — Free/Premium ke alag sections
+    nahi. Site khulte hi Recent chip select rehta hai, isliye sabse
+    latest uploaded prompts (free + premium dono) pehle dikhte hain;
+    naya upload hote hi wo sabse upar aayega. Chip badalne par wahi
+    ek list filter ho jati hai: All = sab, Free = sirf free,
+    category = sirf us category ke prompts — sab latest pehle. */
+ var sel=state.homeSel;
+ var list=recentList();
+ if(sel==="free")list=list.filter(function(p){return p.type==="free"});
+ else if(sel!=="all"&&sel!=="recent")list=list.filter(function(p){return p.category===sel});
+ var head,sub;
+ if(sel==="recent"){head='Recent <span>Prompts</span>';sub="Latest uploaded prompts first — free and premium together";}
+ else if(sel==="free"){head='Free <span>Prompts</span>';sub="Copy without logging in and make your video today";}
+ else if(sel==="all"){head='All <span>Prompts</span>';sub="Free and premium master prompts — latest first";}
+ else{head=esc(sel)+' <span>Prompts</span>';sub=list.length+" prompts — latest first";}
+ var sec='<section class="block band"><div class="wrap"><div class="sec-head"><h2>'+head+"</h2><p>"+sub+"</p></div>"+
+  (list.length?'<div class="grid" id="homeList">'+list.slice(0,state.homeShown).map(cardHTML).join("")+"</div>"
+   :'<div class="empty"><h3 style="margin-bottom:8px">No prompts here 😕</h3><p>Try another category.</p></div>')+
+  (list.length>state.homeShown?'<div class="loadwrap"><button class="pillbtn" id="moreHome">Load More Prompts →</button></div>':"")+
   "</div></section>";
  /* Home seedha categories strip se shuru hota hai — upar koi
     left-to-right jaane wali prompt cards (marquee) strip nahi hai. */
  return '<div class="hero">'+
  '<div class="wrap homecats">'+
- '<div class="chips" role="group" aria-label="Category filter">'+catChipsHTML()+"</div></div></div>"+
- (state.type==="recent"?recentSec:state.type==="free"?freeSec:freeSec+premSec);
+ '<div class="chips" role="group" aria-label="Category filter">'+catChipsHTML(true)+"</div></div></div>"+
+ sec;
 }
 function filtered(){
  var list=DB.prompts.slice();
@@ -1502,8 +1514,8 @@ function browseHTML(){
     Sort button nahi dikhate. */
  (isRecent?"":'<button class="pillbtn" id="sortBtn">Sort: '+(state.sort==="new"?"Newest":state.sort==="views"?"Most Viewed":"A–Z")+"</button>")+"</div>"+
  '<div class="chips" role="group" aria-label="Category filter">'+catChipsHTML()+"</div>"+
- '<div class="prembanner"><div><h3>🔒 Unlock Premium Master Prompts</h3><p>Just '+esc(S().price)+"/month for all premium prompts + new viral prompts every week.</p></div>"+
- '<a class="whitebtn" href="#/join">Join Now</a></div>'+
+ (isAdmin()?"":'<div class="prembanner"><div><h3>🔒 Unlock Premium Master Prompts</h3><p>Just '+esc(S().price)+"/month for all premium prompts + new viral prompts every week.</p></div>"+
+ '<a class="whitebtn" href="#/join">Join Now</a></div>')+
  (list.length?'<div class="grid">'+list.slice(0,state.browseShown).map(bcardHTML).join("")+"</div>"
    :'<div class="empty"><h3 style="margin-bottom:8px">No prompts found 😕</h3><p>Change your search or filter and try again.</p></div>')+
  (list.length>state.browseShown?'<div class="loadwrap" style="margin-top:14px"><button class="pillbtn" id="moreBrowse">Load More '+(isRecent?"Recent ":"")+'Prompts →</button></div>':"")+
@@ -1863,6 +1875,12 @@ function render(keepY){
  var hash=location.hash||"#/";
  var parts=hash.replace(/^#\//,"").split("?");
  var route=parts[0], qs=new URLSearchParams(parts[1]||"");
+ /* ADMIN GUARD — sabse upar, har raaste par: session ka email admin
+    hai to Subscribe/Join page kabhi nahi khulega, chahe login Join se
+    hua ho, purana #/join link khula ho, ya saved session reload par
+    restore hua ho. Seedha Admin Panel. Normal user par koi asar nahi:
+    uske liye Join ke baad subscribe page hi khulta hai. */
+ if(route==="join"&&isAdmin()){route="admin";location.hash="#/admin";}
  $("menu").classList.remove("open");
  var app=$("app");
  if(route===""||route==="home"){app.innerHTML=homeHTML();document.title=S().seoTitle||S().siteName}
@@ -2002,22 +2020,30 @@ function bind(){
  document.querySelectorAll("[data-open]").forEach(function(b){b.onclick=function(){location.hash="#/prompt/"+b.getAttribute("data-open")}});
  document.querySelectorAll("[data-join]").forEach(function(b){b.onclick=function(){location.hash="#/join"}});
  document.querySelectorAll("[data-dlidx]").forEach(function(b){b.onclick=function(){downloadRefImage(b)}});
- var mf=$("moreFree");if(mf)mf.onclick=function(){state.freeShown+=8;render(window.scrollY)};
- var mp=$("morePrem");if(mp)mp.onclick=function(){state.premShown+=8;render(window.scrollY)};
- var mr2=$("moreRecent");if(mr2)mr2.onclick=function(){state.recentShown+=8;render(window.scrollY)};
+ var mh=$("moreHome");if(mh)mh.onclick=function(){state.homeShown+=8;render(window.scrollY)};
  var mb=$("moreBrowse");if(mb)mb.onclick=function(){state.browseShown+=12;render(window.scrollY)};
  var sb=$("sortBtn");if(sb)sb.onclick=function(){state.sort=state.sort==="new"?"views":state.sort==="views"?"az":"new";render()};
  document.querySelectorAll("[data-type]").forEach(function(b){b.onclick=function(){
-  /* Free chip: sirf free prompts. Recent chip: latest uploaded
-     pehle, free + premium dono. Dono par category filter hat jata hai. */
-  state.type=b.getAttribute("data-type");state.cat="all";
-  if(state.type==="recent")state.sort="new";
-  state.browseShown=12;state.freeShown=8;state.premShown=8;state.recentShown=8;
+  /* Home chip: wahi ek home list filter hoti hai (default Recent).
+     All Prompts chip: Free = sirf free, Recent = latest uploaded
+     pehle (free + premium dono), category filter hat jata hai. */
+  if(b.getAttribute("data-home")){
+   state.homeSel=b.getAttribute("data-type");state.homeShown=8;
+  }else{
+   state.type=b.getAttribute("data-type");state.cat="all";
+   if(state.type==="recent")state.sort="new";
+   state.browseShown=12;
+  }
   render(window.scrollY);}});
  document.querySelectorAll("[data-cat]").forEach(function(b){b.onclick=function(){
-  /* Category chip (ya All): type filter hat jata hai */
-  state.cat=b.getAttribute("data-cat");state.type="all";
-  state.browseShown=12;state.freeShown=8;state.premShown=8;state.recentShown=8;
+  /* Category chip (ya All): home par home list, All Prompts par
+     type filter hatakar sirf wahi category */
+  if(b.getAttribute("data-home")){
+   state.homeSel=b.getAttribute("data-cat");state.homeShown=8;
+  }else{
+   state.cat=b.getAttribute("data-cat");state.type="all";
+   state.browseShown=12;
+  }
   render(window.scrollY);}});
  var sbl=document.querySelector("[data-sbload]");
  if(sbl){var lp=null;DB.prompts.forEach(function(x){if(x.id===sbl.getAttribute("data-sbload"))lp=x});
