@@ -3,7 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark light">
+<meta name="color-scheme" id="colorSchemeMeta" content="dark">
+<meta name="theme-color" id="themeColorMeta" content="#000000">
+<script>
+/* Pull-down refresh / overscroll area ka rang hamesha current theme
+   jaisa rahe: light mode me white, dark mode me black. Ye script head
+   me hi saved theme padh kar html ka background, color-scheme aur
+   theme-color set kar deti hai, taaki page khulte hi (flash ke bina)
+   overscroll area sahi rang ka ho. Sirf "dark light" likhne se browser
+   system theme utha leta tha, isliye ulta rang dikhta tha. */
+(function(){var t="dark";try{t=localStorage.getItem("mraarif_theme")==="light"?"light":"dark"}catch(e){}
+var d=document.documentElement,bg=t==="light"?"#ffffff":"#000000";
+d.classList.toggle("light",t==="light");d.style.backgroundColor=bg;d.style.colorScheme=t;
+var cs=document.getElementById("colorSchemeMeta");if(cs)cs.setAttribute("content",t);
+var tc=document.getElementById("themeColorMeta");if(tc)tc.setAttribute("content",bg);})();
+</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Ctext x='32' y='45' font-family='Arial,Helvetica,sans-serif' font-size='34' font-weight='900' fill='%23fff' text-anchor='middle'%3EM%3Ctspan fill='%23dc2626'%3EA%3C/tspan%3E%3C/text%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Ctext x='32' y='45' font-family='Arial,Helvetica,sans-serif' font-size='34' font-weight='900' fill='%23fff' text-anchor='middle'%3EM%3Ctspan fill='%23dc2626'%3EA%3C/tspan%3E%3C/text%3E%3C/svg%3E">
 <title>MrAarif Prompts — Free &amp; Premium Viral AI Video Prompts</title>
@@ -27,9 +41,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#000;--bg2:#0a0a0a;--card:#111;--card2:#1d1d1d;--line:#333;--txt:#fff;--mut:#b5b5b5;--mint:#22c55e;--mint2:#15803d;--mintTxt:#4ade80;--purple:#f43f3f;--purple2:#dc2626;--premTxt:#fff;--btnGrad:linear-gradient(120deg,#ef4444,#dc2626 55%,#991b1b);--mintGrad:linear-gradient(120deg,#22c55e,#15803d);--headGrad:linear-gradient(92deg,#ff4d4d,#dc2626);--shadow:0 16px 44px rgba(0,0,0,.6);--r:22px;--cardSurface:linear-gradient(180deg,#202020,#161616);--cardBorder:rgba(255,255,255,.08);--cardShadow:0 14px 34px rgba(0,0,0,.55),0 3px 10px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05);--cardShadowHover:0 22px 48px rgba(0,0,0,.6),0 6px 16px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06)}
-body.light{--bg:#fff;--bg2:#f4f4f4;--card:#fff;--card2:#ededed;--line:#d6d6d6;--cardSurface:linear-gradient(180deg,#fff,#f6f6f6);--cardBorder:rgba(0,0,0,.06);--cardShadow:0 12px 32px rgba(0,0,0,.14),0 2px 8px rgba(0,0,0,.08);--cardShadowHover:0 20px 44px rgba(0,0,0,.18),0 6px 16px rgba(0,0,0,.1);--txt:#000;--mut:#555;--mintTxt:#15803d;--purple:#dc2626;--premTxt:#000;--headGrad:linear-gradient(92deg,#ef4444,#b91c1c);--shadow:0 16px 38px rgba(0,0,0,.14)}
+body.light,html.light body{--bg:#fff;--bg2:#f4f4f4;--card:#fff;--card2:#ededed;--line:#d6d6d6;--cardSurface:linear-gradient(180deg,#fff,#f6f6f6);--cardBorder:rgba(0,0,0,.06);--cardShadow:0 12px 32px rgba(0,0,0,.14),0 2px 8px rgba(0,0,0,.08);--cardShadowHover:0 20px 44px rgba(0,0,0,.18),0 6px 16px rgba(0,0,0,.1);--txt:#000;--mut:#555;--mintTxt:#15803d;--purple:#dc2626;--premTxt:#000;--headGrad:linear-gradient(92deg,#ef4444,#b91c1c);--shadow:0 16px 38px rgba(0,0,0,.14)}
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;background:#000;color-scheme:dark;overscroll-behavior-y:auto}
+html.light{background:#fff;color-scheme:light}
 body{background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.5;overflow-x:hidden;padding-top:100px;padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transition:background .3s,color .3s}
 h1,h2,h3,.pop{font-family:Poppins,Inter,system-ui,sans-serif}
 a{color:inherit;text-decoration:none}
@@ -49,7 +64,7 @@ img,svg,video,iframe{max-width:100%}
    hisse me bhi na aaye. */
 header{position:fixed;top:0;left:0;right:0;z-index:60;padding:10px clamp(10px,2.5vw,20px) 22px;background:linear-gradient(180deg,#101010 0%,#000 58%,#000 calc(100% - 20px),rgba(0,0,0,.82) calc(100% - 12px),rgba(0,0,0,.38) calc(100% - 5px),rgba(0,0,0,0) 100%);pointer-events:none}
 header .nav,header .menu{pointer-events:auto}
-body.light header{background:linear-gradient(180deg,#fff 0%,#f8f8f8 58%,#fff calc(100% - 20px),rgba(255,255,255,.82) calc(100% - 12px),rgba(255,255,255,.38) calc(100% - 5px),rgba(255,255,255,0) 100%)}
+body.light header,html.light header{background:linear-gradient(180deg,#fff 0%,#f8f8f8 58%,#fff calc(100% - 20px),rgba(255,255,255,.82) calc(100% - 12px),rgba(255,255,255,.38) calc(100% - 5px),rgba(255,255,255,0) 100%)}
 .nav{max-width:1240px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:999px;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px;padding:8px 10px;box-shadow:var(--shadow);position:relative}
 .navside{display:flex;align-items:center;gap:10px;min-width:0}
 .navside.right{justify-content:flex-end}
@@ -90,7 +105,7 @@ body.light header{background:linear-gradient(180deg,#fff 0%,#f8f8f8 58%,#fff cal
 @media(max-width:719px){
  body{padding-top:90px}
  header{padding:8px 6px 20px;background:linear-gradient(180deg,#101010 0%,#000 58%,#000 calc(100% - 18px),rgba(0,0,0,.82) calc(100% - 11px),rgba(0,0,0,.38) calc(100% - 5px),rgba(0,0,0,0) 100%)}
- body.light header{background:linear-gradient(180deg,#fff 0%,#f8f8f8 58%,#fff calc(100% - 18px),rgba(255,255,255,.82) calc(100% - 11px),rgba(255,255,255,.38) calc(100% - 5px),rgba(255,255,255,0) 100%)}
+ body.light header,html.light header{background:linear-gradient(180deg,#fff 0%,#f8f8f8 58%,#fff calc(100% - 18px),rgba(255,255,255,.82) calc(100% - 11px),rgba(255,255,255,.38) calc(100% - 5px),rgba(255,255,255,0) 100%)}
  .nav{padding:7px;gap:6px}
  .navside{gap:5px}
  .iconbtn{width:40px;height:40px;min-height:40px;font-size:15px}
@@ -2217,7 +2232,13 @@ $("burger").onclick=function(){$("menu").classList.toggle("open")};
    (light karne ke liye), light mode me moon icon (dark karne ke liye) */
 var SUN_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3L19 19M19 5l-1.7 1.7M6.7 17.3L5 19"/></svg>';
 var MOON_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>';
-function setTheme(t){document.body.classList.toggle("light",t==="light");
+function setTheme(t){var light=t==="light";document.body.classList.toggle("light",light);
+ /* html ka background, color-scheme aur theme-color bhi saath badlo,
+    warna pull-down refresh / overscroll par ulta rang dikhta hai */
+ var d=document.documentElement,bg=light?"#ffffff":"#000000";
+ d.classList.toggle("light",light);d.style.backgroundColor=bg;d.style.colorScheme=light?"light":"dark";
+ var cs=document.getElementById("colorSchemeMeta");if(cs)cs.setAttribute("content",light?"light":"dark");
+ var tc=document.getElementById("themeColorMeta");if(tc)tc.setAttribute("content",bg);
  var tb=$("themeBtn");tb.innerHTML=t==="light"?MOON_SVG:SUN_SVG;
  tb.setAttribute("aria-label",t==="light"?"Switch to dark theme":"Switch to light theme");
  try{localStorage.setItem(LST,t)}catch(e){}}
