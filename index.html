@@ -73,6 +73,15 @@ header{position:sticky;top:10px;z-index:60;padding:0 clamp(10px,2.5vw,20px)}
 /* home categories: hero me MrAarif/tagline/Subscribe ki jagah sliding chips strip */
 .homecats{position:relative;z-index:2}
 .homecats .chips{padding:2px 2px 8px}
+/* bade FREE / PREMIUM options, categories strip ke upar */
+.typeopts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:4px 0 14px;position:relative;z-index:2}
+.typeopt{display:flex;align-items:center;justify-content:center;gap:9px;min-height:58px;padding:14px 10px;border-radius:18px;border:2px solid var(--line);background:var(--card);font-family:Poppins,Inter,system-ui,sans-serif;font-size:clamp(16px,4.5vw,20px);font-weight:800;letter-spacing:.06em;text-transform:uppercase;transition:transform .2s ease,box-shadow .2s ease,background .2s ease,color .2s ease,border-color .2s ease}
+.typeopt small{font-size:12px;font-weight:700;letter-spacing:0;opacity:.8}
+.typeopt:active{transform:scale(.98)}
+.typeopt.free{color:var(--mintTxt);border-color:rgba(34,197,94,.55)}
+.typeopt.free.on{background:var(--mintGrad);border-color:transparent;color:#fff;box-shadow:0 12px 30px rgba(34,197,94,.38)}
+.typeopt.prem{color:#ef4444;border-color:rgba(220,38,38,.55)}
+.typeopt.prem.on{background:linear-gradient(120deg,#1c1c1c,#000 55%,#7f1d1d 135%);border-color:#dc2626;color:#fff;box-shadow:0 12px 30px rgba(220,38,38,.4)}
 /* text-only logo: sirf "MrAarif" wordmark, koi image nahi (footer me) */
 .wordmark{font-family:Poppins,Inter,system-ui,sans-serif;font-size:clamp(40px,9vw,64px);font-weight:800;font-style:normal;line-height:1.05;letter-spacing:-.02em;overflow-wrap:break-word}
 .wordmark:after{content:"";display:block;width:64px;height:4px;border-radius:99px;background:linear-gradient(90deg,var(--txt),#dc2626);margin:16px auto 0}
@@ -807,16 +816,31 @@ function sbToken(){var s=sbSession();return (s&&s.access_token&&s.expires_at>Dat
 function sbEmail(){var s=sbSession();return s?s.email:""}
 function sbHeaders(auth,json){var h={apikey:SB_KEY};var t=sbToken();if(auth&&t)h.Authorization="Bearer "+t;if(json)h["Content-Type"]="application/json";return h}
 function sbReq(path,opts){opts=opts||{};return fetch(SB_URL+path,opts).then(function(r){
- if(!r.ok)return r.text().then(function(t){throw new Error("Supabase "+r.status+": "+t.slice(0,180))});
+ if(!r.ok)return r.text().then(function(t){
+  var msg="",code="";
+  try{var j=JSON.parse(t);msg=j.msg||j.message||j.error_description||j.error||"";code=j.error_code||j.code||"";}catch(e){}
+  var err=new Error(msg||("Request failed ("+r.status+")"));
+  err.sbCode=String(code||"");err.sbStatus=r.status;throw err;});
  return r.status===204?null:r.json().catch(function(){return null});});}
+function sbErrText(e){
+ if(e&&e.sbCode==="invalid_credentials")return "Invalid login credentials — please check your email and password.";
+ if(e&&e.sbCode==="email_not_confirmed")return "Email not confirmed for this account.";
+ if(e&&(e.sbCode==="user_already_exists"||e.sbCode==="email_exists"))return "This email already has an account — please log in with your password.";
+ if(e&&e.sbCode==="weak_password")return "Password is too weak — please use a longer password.";
+ return (e&&e.message)?e.message:"Something went wrong. Please try again.";}
 function slugify(t){return String(t||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,90)||("prompt-"+Date.now())}
+function sbSaveSession(d,email){
+ var sess={access_token:d.access_token,refresh_token:d.refresh_token||"",
+  expires_at:Date.now()+((d.expires_in||3600)*1000),
+  email:String((d.user&&d.user.email)||email||"").trim().toLowerCase(),uid:(d.user&&d.user.id)||""};
+ try{localStorage.setItem("mraarif_sb_session",JSON.stringify(sess))}catch(e){}
+ return sess;}
 function sbLogin(email,pass){
+ email=String(email||"").trim().toLowerCase();
  return sbReq("/auth/v1/token?grant_type=password",{method:"POST",headers:sbHeaders(false,true),
   body:JSON.stringify({email:email,password:pass})}).then(function(d){
-  var sess={access_token:d.access_token,refresh_token:d.refresh_token,
-   expires_at:Date.now()+((d.expires_in||3600)*1000),email:(d.user&&d.user.email)||email,uid:(d.user&&d.user.id)||""};
-  try{localStorage.setItem("mraarif_sb_session",JSON.stringify(sess))}catch(e){}
-  return sess;});}
+  if(!d||!d.access_token)throw new Error("Login failed — no session returned. Please try again.");
+  return sbSaveSession(d,email);});}
 function sbLogout(){try{localStorage.removeItem("mraarif_sb_session")}catch(e){} mySub=null;mySubLoaded=false;}
 function sbUserId(){var s=sbSession();return s?(s.uid||""):""}
 function sbEnsureUid(){
@@ -826,14 +850,18 @@ function sbEnsureUid(){
    try{localStorage.setItem("mraarif_sb_session",JSON.stringify(s))}catch(e){}}
   return sbUserId();}).catch(function(){return ""});}
 function sbRegister(email,pass){
+ email=String(email||"").trim().toLowerCase();
  return sbReq("/auth/v1/signup",{method:"POST",headers:sbHeaders(false,true),
   body:JSON.stringify({email:email,password:pass})}).then(function(d){
-  if(d&&d.access_token){
-   var sess={access_token:d.access_token,refresh_token:d.refresh_token||"",
-    expires_at:Date.now()+((d.expires_in||3600)*1000),email:(d.user&&d.user.email)||email,uid:(d.user&&d.user.id)||""};
-   try{localStorage.setItem("mraarif_sb_session",JSON.stringify(sess))}catch(e){}
-   return sess;}
-  return null;});}
+  /* No email verification step: if signup returns a session, log in with it
+     directly; if it returns no session, sign in immediately with the same
+     email/password so the new account is logged in right away. */
+  if(d&&d.access_token)return sbSaveSession(d,email);
+  return sbLogin(email,pass).catch(function(e){
+   if(d&&Array.isArray(d.identities)&&d.identities.length===0)
+    throw new Error("This email already has an account — please log in with your password.");
+   throw e;});
+ });}
 var mySub=null,mySubLoaded=false;
 function fetchMySub(){
  if(!sbToken()){mySub=null;mySubLoaded=true;return Promise.resolve(null);}
@@ -854,7 +882,8 @@ function sbRefresh(){
   body:JSON.stringify({refresh_token:s.refresh_token})}).then(function(d){
   try{localStorage.setItem("mraarif_sb_session",JSON.stringify({access_token:d.access_token,
    refresh_token:d.refresh_token||s.refresh_token,expires_at:Date.now()+((d.expires_in||3600)*1000),
-   email:(d.user&&d.user.email)||s.email}))}catch(e){}
+   email:String((d.user&&d.user.email)||s.email||"").trim().toLowerCase(),
+   uid:(d.user&&d.user.id)||s.uid||""}))}catch(e){}
  }).catch(function(){sbLogout()});}
 
 function hasHindiText(t){return /\b(hai|hain|karo|karna|nahi|aur|bhi|mera|meri|tumhara|aapka|kyunki|lekin|bahut|abhi|chahiye|milega|milegi|hoga|hogi|raha|rahi|gaya|gayi|wala|wali|wale|ke liye|me saare|sabke|dekho|banao|likho|kholo|band karo)\b/i.test(String(t||""))}
@@ -1074,26 +1103,47 @@ function applyChrome(){
   '<a href="'+esc(S().facebook)+'" target="_blank" rel="noopener" aria-label="Facebook">FB</a></div>'+
   '<p class="copy">© 2026 '+esc(S().siteName)+" • Made by MrAarif<br>Free prompts for everyone, premium prompts for members.</p>";
 }
+/* FREE / PREMIUM bade options + category chips — home aur All Prompts dono
+   jagah yahi component, dono filter (type + category) saath kaam karte hain.
+   Selected option dobara dabane se filter hat jata hai (sab dikhta hai). */
+function typeToggleHTML(){
+ var base=DB.prompts.filter(function(p){return state.cat==="all"||p.category===state.cat});
+ var nf=base.filter(function(p){return p.type==="free"}).length;
+ var np=base.filter(function(p){return p.type==="premium"}).length;
+ return '<div class="typeopts" role="group" aria-label="Free or Premium filter">'+
+  '<button class="typeopt free'+(state.type==="free"?" on":"")+'" data-type="free" aria-pressed="'+(state.type==="free")+'">🟢 Free <small>'+nf+"</small></button>"+
+  '<button class="typeopt prem'+(state.type==="premium"?" on":"")+'" data-type="premium" aria-pressed="'+(state.type==="premium")+'">🔒 Premium <small>'+np+"</small></button></div>";
+}
+function catChipsHTML(){
+ var base=DB.prompts.filter(function(p){return state.type==="all"||p.type===state.type});
+ return '<button class="chip '+(state.cat==="all"?"on":"")+'" data-cat="all">All <small>'+base.length+"</small></button>"+
+  DB.categories.map(function(c){var n=base.filter(function(p){return p.category===c.name}).length;
+   return '<button class="chip '+(state.cat===c.name?"on":"")+'" data-cat="'+esc(c.name)+'">'+esc(c.name)+" <small>"+n+"</small></button>"}).join("");
+}
 function homeHTML(){
- var free=DB.prompts.filter(function(p){return p.type==="free"});
- var prem=DB.prompts.filter(function(p){return p.type==="premium"});
+ var inCat=function(p){return state.cat==="all"||p.category===state.cat};
+ var free=DB.prompts.filter(function(p){return p.type==="free"&&inCat(p)});
+ var prem=DB.prompts.filter(function(p){return p.type==="premium"&&inCat(p)});
  var strip=DB.prompts.slice(0,10).concat(DB.prompts.slice(0,10)).map(function(p){
    return '<div class="mcard" data-open="'+p.id+'" title="'+esc(p.title)+'">'+cover(p,true,"noopen")+"<p>"+esc(p.title)+"</p></div>";
  }).join("");
- var catChips='<button class="chip on" data-homecat="all">All <small>'+DB.prompts.length+"</small></button>"+
-  DB.categories.map(function(c){var n=DB.prompts.filter(function(p){return p.category===c.name}).length;
-   return '<button class="chip" data-homecat="'+esc(c.name)+'">'+esc(c.name)+" <small>"+n+"</small></button>"}).join("");
+ var catNote=state.cat==="all"?"":" in "+esc(state.cat);
+ var freeSec='<section class="block band"><div class="wrap"><div class="sec-head"><h2>Free <span>Prompts</span></h2><p>Copy without logging in and make your video today'+catNote+"</p></div>"+
+  (free.length?'<div class="grid" id="freeList">'+free.slice(0,state.freeShown).map(cardHTML).join("")+"</div>"
+   :'<div class="empty"><h3 style="margin-bottom:8px">No free prompts here 😕</h3><p>Try another category.</p></div>')+
+  (free.length>state.freeShown?'<div class="loadwrap"><button class="pillbtn" id="moreFree">Load More Free Prompts →</button></div>':"")+
+  "</div></section>";
+ var premSec='<section class="block band"><div class="wrap"><div class="sec-head"><h2>Premium <span>Prompts</span></h2><p>Master prompts that raise your chances of going viral the most'+catNote+"</p></div>"+
+  (prem.length?'<div class="grid" id="premList">'+prem.slice(0,state.premShown).map(cardHTML).join("")+"</div>"
+   :'<div class="empty"><h3 style="margin-bottom:8px">No premium prompts here 😕</h3><p>Try another category.</p></div>')+
+  (prem.length>state.premShown?'<div class="loadwrap"><button class="pillbtn" id="morePrem">Load More Premium Prompts →</button></div>':"")+
+  '<div class="loadwrap" style="margin-top:18px"><a class="pillbtn ghost" href="#/prompts" style="display:inline-block">See All Prompts →</a></div>'+
+  "</div></section>";
  return '<div class="hero"><div class="marquee" aria-hidden="false"><div class="mtrack">'+strip+"</div></div>"+
- '<div class="wrap homecats"><div class="chips" role="group" aria-label="Category filter">'+catChips+"</div></div></div>"+
- '<section class="block band"><div class="wrap"><div class="sec-head"><h2>Free <span>Prompts</span></h2><p>Copy without logging in and make your video today</p></div>'+
- '<div class="grid" id="freeList">'+free.slice(0,state.freeShown).map(cardHTML).join("")+"</div>"+
- (free.length>state.freeShown?'<div class="loadwrap"><button class="pillbtn" id="moreFree">Load More Free Prompts →</button></div>':"")+
- "</div></section>"+
- '<section class="block band"><div class="wrap"><div class="sec-head"><h2>Premium <span>Prompts</span></h2><p>Master prompts that raise your chances of going viral the most</p></div>'+
- '<div class="grid" id="premList">'+prem.slice(0,state.premShown).map(cardHTML).join("")+"</div>"+
- (prem.length>state.premShown?'<div class="loadwrap"><button class="pillbtn" id="morePrem">Load More Premium Prompts →</button></div>':"")+
- '<div class="loadwrap" style="margin-top:18px"><a class="pillbtn ghost" href="#/prompts" style="display:inline-block">See All Prompts →</a></div>'+
- "</div></section>";
+ '<div class="wrap homecats">'+typeToggleHTML()+
+ '<div class="chips" role="group" aria-label="Category filter">'+catChipsHTML()+"</div></div></div>"+
+ (state.type==="premium"?"":freeSec)+
+ (state.type==="free"?"":premSec);
 }
 function filtered(){
  var list=DB.prompts.slice();
@@ -1106,15 +1156,11 @@ function filtered(){
 }
 function browseHTML(){
  var list=filtered();
- var chips='<button class="chip '+(state.cat==="all"?"on":"")+'" data-cat="all">All <small>'+DB.prompts.length+"</small></button>"+
-  DB.categories.map(function(c){var n=DB.prompts.filter(function(p){return p.category===c.name}).length;
-   return '<button class="chip '+(state.cat===c.name?"on":"")+'" data-cat="'+esc(c.name)+'">'+esc(c.name)+" <small>"+n+"</small></button>"}).join("");
  return '<div class="wrap"><div class="pagehead"><h1>All <span>Prompts</span></h1><p>'+list.length+" prompts found — search, filter, copy</p></div>"+
  '<div class="searchrow"><div class="searchbox"><span>🔍</span><input id="q" type="search" placeholder="Search prompts... e.g. army, horror, drama" value="'+esc(state.q)+'" aria-label="Search prompts"></div>'+
  '<button class="pillbtn" id="sortBtn">Sort: '+(state.sort==="new"?"Newest":state.sort==="views"?"Most Viewed":"A–Z")+"</button></div>"+
- '<div class="chips" role="group" aria-label="Type filter">'+
- ["all","free","premium"].map(function(t){return '<button class="chip '+(state.type===t?"on":"")+'" data-type="'+t+'">'+(t==="all"?"All":t==="free"?"🟢 Free":"🔒 Premium")+"</button>"}).join("")+"</div>"+
- '<div class="chips" role="group" aria-label="Category filter">'+chips+"</div>"+
+ typeToggleHTML()+
+ '<div class="chips" role="group" aria-label="Category filter">'+catChipsHTML()+"</div>"+
  '<div class="prembanner"><div><h3>🔒 Unlock Premium Master Prompts</h3><p>Just '+esc(S().price)+"/month for all premium prompts + new viral prompts every week.</p></div>"+
  '<a class="whitebtn" href="#/join">Join Now</a></div>'+
  (list.length?'<div class="grid">'+list.slice(0,state.browseShown).map(bcardHTML).join("")+"</div>"
@@ -1224,7 +1270,7 @@ function joinHTML(){
 /* ================= ADMIN ================= */
 var adminTab="prompts", editingId=null;
 function isMember(){return !!sbToken()}
-function isAdmin(){return !!sbToken()&&sbEmail()==="admin@mraarif.in"}
+function isAdmin(){return !!sbToken()&&String(sbEmail()||"").trim().toLowerCase()==="admin@mraarif.in"}
 function adminHTML(){
  var head='<div class="wrap"><div class="adminbar"><h1>Admin <span>Panel</span></h1>'+
   '<a class="smallbtn" href="#/">👀 View Website</a><button class="smallbtn danger" id="aLogout">Logout</button></div>'+
@@ -1400,14 +1446,15 @@ function bind(){
  var mp=$("morePrem");if(mp)mp.onclick=function(){state.premShown+=8;render(window.scrollY)};
  var mb=$("moreBrowse");if(mb)mb.onclick=function(){state.browseShown+=12;render(window.scrollY)};
  var sb=$("sortBtn");if(sb)sb.onclick=function(){state.sort=state.sort==="new"?"views":state.sort==="views"?"az":"new";render()};
- document.querySelectorAll("[data-type]").forEach(function(b){b.onclick=function(){state.type=b.getAttribute("data-type");state.browseShown=12;render()}});
- document.querySelectorAll("[data-cat]").forEach(function(b){b.onclick=function(){state.cat=b.getAttribute("data-cat");state.browseShown=12;render()}});
- document.querySelectorAll("[data-homecat]").forEach(function(b){b.onclick=function(){
-  var cat=b.getAttribute("data-homecat");
-  state.cat=cat;state.type="all";state.q="";state.browseShown=12;
-  var target=cat==="all"?"#/prompts":"#/prompts?cat="+encodeURIComponent(cat);
-  if(location.hash===target)render();else location.hash=target;
- }});
+ document.querySelectorAll("[data-type]").forEach(function(b){b.onclick=function(){
+  var t=b.getAttribute("data-type");
+  state.type=state.type===t?"all":t;
+  state.browseShown=12;state.freeShown=8;state.premShown=8;
+  render(window.scrollY);}});
+ document.querySelectorAll("[data-cat]").forEach(function(b){b.onclick=function(){
+  state.cat=b.getAttribute("data-cat");
+  state.browseShown=12;state.freeShown=8;state.premShown=8;
+  render(window.scrollY);}});
  var sbl=document.querySelector("[data-sbload]");
  if(sbl){var lp=null;DB.prompts.forEach(function(x){if(x.id===sbl.getAttribute("data-sbload"))lp=x});
   if(lp)sbFetchPremium(lp).then(function(t){sbl.textContent=t})
@@ -1419,34 +1466,45 @@ function bind(){
    else fallback();
    function fallback(){var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();done()}
  };
- var ml=$("mLogin");if(ml){
+ var ml=$("mLogin"),mr=$("mRegister");
+ function authBusy(btn,label){
+  var er=$("mErr"),ok=$("mOk");
+  if(er)er.style.display="none";if(ok)ok.style.display="none";
+  if(ml)ml.disabled=true;if(mr)mr.disabled=true;
+  btn.textContent=label;}
+ function authDone(){
+  if(ml){ml.disabled=false;ml.textContent="Log In";}
+  if(mr){mr.disabled=false;mr.textContent="Create New Account";}}
+ function authError(e){
+  authDone();
+  var er=$("mErr");if(er){er.style.display="block";er.textContent="❌ "+sbErrText(e);}}
+ function afterAuth(isNew){
+  return fetchMySub().then(function(){
+   if(isAdmin()){toast("👑 Welcome back!");location.hash="#/admin";render();return}
+   toast(isNew?"✅ Account created — you are logged in. Complete your subscription below."
+    :isApproved()?"🔓 Welcome back! Premium is unlocked.":"✅ Logged in — complete your subscription below.");
+   if(isApproved())location.hash="#/prompts?type=premium";
+   render();});}
+ if(ml){
   ml.onclick=function(){
    var em=$("mEmail").value.trim().toLowerCase(),pw=$("mPass").value;
    if(!em||!pw){toast("Enter both email and password");return}
-   ml.disabled=true;ml.textContent="⏳ Logging in...";
-   sbLogin(em,pw).then(function(){return fetchMySub()}).then(function(){
-    if(isAdmin()){toast("👑 Welcome back!");location.hash="#/admin";return}
-    toast(isApproved()?"🔓 Welcome back! Premium is unlocked.":"✅ Logged in — complete your subscription below.");
-    if(isApproved())location.hash="#/prompts?type=premium";else render();
-   }).catch(function(e){ml.disabled=false;ml.textContent="Log In";
-    var er=$("mErr");er.style.display="block";er.textContent="❌ Login failed — check your email/password. ("+e.message+")";});};}
- var mr=$("mRegister");if(mr){mr.onclick=function(){
+   authBusy(ml,"⏳ Logging in...");
+   sbLogin(em,pw).then(function(){return afterAuth(false);}).catch(authError);};
+  ["mEmail","mPass"].forEach(function(id){
+   var inp=$(id);if(inp)inp.addEventListener("keydown",function(ev){
+    if(ev.key==="Enter"){ev.preventDefault();ml.onclick();}});});}
+ if(mr){mr.onclick=function(){
    var em=$("mEmail").value.trim().toLowerCase(),pw=$("mPass").value;
    if(!em||!pw){toast("Enter both email and password");return}
    if(pw.length<6){toast("Password must be at least 6 characters");return}
    if(em==="admin@mraarif.in"){
-    mr.disabled=true;mr.textContent="⏳ Logging in...";
-    sbLogin(em,pw).then(function(){toast("👑 Welcome back!");location.hash="#/admin";})
-    .catch(function(e){mr.disabled=false;mr.textContent="Create New Account";
-     var er=$("mErr");er.style.display="block";er.textContent="❌ Login failed — check your email/password. ("+e.message+")";});
+    /* Admin account already exists — never try to sign it up, sign in directly. */
+    authBusy(mr,"⏳ Logging in...");
+    sbLogin(em,pw).then(function(){return afterAuth(false);}).catch(authError);
     return;}
-   mr.disabled=true;mr.textContent="⏳ Creating account...";
-   sbRegister(em,pw).then(function(sess){
-    if(sess){return fetchMySub().then(function(){toast("✅ Account created — complete your subscription below.");render();});}
-    mr.disabled=false;mr.textContent="Create New Account";
-    var ok=$("mOk");ok.style.display="block";ok.textContent="✅ Account created. Please check your email to confirm, then log in above.";
-   }).catch(function(e){mr.disabled=false;mr.textContent="Create New Account";
-    var er=$("mErr");er.style.display="block";er.textContent="❌ Could not create account. ("+e.message+")";});};}
+   authBusy(mr,"⏳ Creating account...");
+   sbRegister(em,pw).then(function(){return afterAuth(true);}).catch(authError);};}
  var ulo=$("userLogout");if(ulo)ulo.onclick=function(){sbLogout();toast("Logged out");render()};
  var cu=$("copyUpi");if(cu)cu.onclick=function(){
    var t=($("upiText")||{}).textContent||S().upiId||"";
