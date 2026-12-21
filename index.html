@@ -419,9 +419,14 @@ footer .wordmark{font-size:clamp(30px,7vw,38px);position:relative;z-index:2}
    warna khaali kaala pill bottom-centre me floating dikhta tha */
 .toast{position:fixed;left:50%;bottom:calc(80px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,calc(100% + 140px));opacity:0;visibility:hidden;pointer-events:none;background:#111;color:#fff;border:1px solid #444;border-radius:999px;padding:13px 22px;font-weight:700;font-size:14px;z-index:95;transition:transform .35s,opacity .3s,visibility 0s linear .35s;box-shadow:var(--shadow);width:max-content;max-width:92vw;text-align:center}
 .toast.show{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .35s,opacity .3s}
-.modalbg{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:90;display:none;place-items:end center;padding:0}
+/* Popup khula ho to peeche wala page bilkul scroll nahi hoga:
+   body position:fixed lock (JS) + overscroll/touch-action yahan,
+   taaki popup ko touch/drag karne par bg page na hile. Popup ke
+   andar content zyada ho to sirf popup hi scroll hoga. */
+html.modal-open,body.modal-open{overflow:hidden;overscroll-behavior:none}
+.modalbg{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:90;display:none;place-items:end center;padding:0;overscroll-behavior:contain;touch-action:none}
 .modalbg.open{display:grid}
-.modal{background:var(--card);width:100%;max-width:580px;max-height:92dvh;overflow:auto;border-radius:28px 28px 0 0;padding:26px clamp(16px,5vw,24px) calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.modal{background:var(--card);width:100%;max-width:580px;max-height:92dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y pinch-zoom;border-radius:28px 28px 0 0;padding:26px clamp(16px,5vw,24px) calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 @media(min-width:700px){.modalbg{place-items:center;padding:20px}.modal{border-radius:28px}}
 .modal h3{font-size:21px}
 .modal h3 span{background:var(--headGrad);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -1267,6 +1272,10 @@ function priceAmount(){var n=parseInt(String(S().price||"").replace(/[^0-9]/g,""
 /* Subscription price har jagah ek hi exact format me dikhta hai:
    "₹199 For Lifetime" — admin price badle to "₹<price> For Lifetime". */
 function priceLabel(amount){var n=amount==null?priceAmount():parseInt(String(amount).replace(/[^0-9]/g,""),10);if(isNaN(n))n=priceAmount();return "₹"+n.toLocaleString("en-IN")+" For Lifetime"}
+/* Subscribe button/option ka exact text — popup aur subscription
+   page dono jagah yahi dikhta hai. Admin price badle to sirf
+   ₹<price> badlega, baaki text waisa hi rahega. */
+function subscribeLabel(){return "Subscribe to All Premium Only ₹"+priceAmount().toLocaleString("en-IN")+" Lifetime"}
 function sbSaveSetting(key,value){
  return sbReq("/rest/v1/settings?on_conflict=key",{method:"POST",
   headers:Object.assign(sbHeaders(true,true),{Prefer:"resolution=merge-duplicates,return=representation"}),
@@ -1904,8 +1913,8 @@ function detailHTML(p){
 }
 /* Join / Unlock page: premium prompt par "Join to Unlock" dabane se
    prompt ka context (?prompt=<id>) yahan tak aata hai. Page par do
-   saaf options hain — upar bada "Subscribe to Lifetime for All
-   Prompts" (payment/UTR flow wahi purana), neeche "Use Coupon Code"
+   saaf options hain — upar bada "Subscribe to All Premium Only
+   ₹199 Lifetime" (payment/UTR flow wahi purana), neeche "Use Coupon Code"
    (sahi code se sirf wahi ek prompt unlock, baaki premium locked).
    Login na ho to pehle login form; login ke baad user wapas isi
    page par rehta hai (hash me prompt context bana rehta hai).
@@ -1930,7 +1939,7 @@ function joinHTML(ctxId,openCoupon){
  var main="";
  if(!loggedIn){
   main='<div class="formcard"><h2>Login / <span>Create Account</span></h2><p class="sub">'+
-  (ctx?"Log in first — after login you will come back to this page, where you can <b>Subscribe to Lifetime for All Prompts</b> or <b>Use Coupon Code</b> to unlock only this prompt."
+  (ctx?"Log in first — after login you will come back to this page, where you can <b>"+subscribeLabel()+"</b> or <b>Use Coupon Code</b> to unlock only this prompt."
       :"First log in or create your free account. After login, the subscription page with the payment QR will open.")+'</p>'+ctxBox+
   '<label class="fl" for="mEmail">Email</label><input class="inp" id="mEmail" type="email" placeholder="your@email.com" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email">'+
   '<label class="fl" for="mPass">Password</label><input class="inp" id="mPass" type="password" placeholder="••••••••" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">'+
@@ -1945,11 +1954,11 @@ function joinHTML(ctxId,openCoupon){
   '<a class="pillbtn" href="#/prompts?type=premium" style="display:inline-block;width:100%;padding:16px">🔓 Browse Premium Prompts</a>'+
   '<button class="pillbtn ghost" id="userLogout" style="width:100%;margin-top:12px;padding:14px">Log Out</button></div>';
  }else{
-  /* ---- Option 1 (upar, bada): Subscribe to Lifetime for All Prompts ---- */
+  /* ---- Option 1 (upar, bada): Subscribe to All Premium Only ₹199 Lifetime ---- */
   var subCard;
   if(st==="pending"){
    subCard='<div class="pricecard"><span class="popbadge">⏳ Approval Pending</span>'+
-   '<h2 class="pop" style="font-size:clamp(19px,5vw,23px);line-height:1.3">Subscribe to Lifetime<br>for All Prompts</h2>'+
+   '<h2 class="pop" style="font-size:clamp(19px,5vw,23px);line-height:1.3">'+subscribeLabel()+'</h2>'+
    '<div class="price">₹'+priceAmount().toLocaleString("en-IN")+'<small> For Lifetime</small></div>'+
    '<ul class="feats"><li><span class="tick">✓</span> UTR: <b>'+esc(mySub?mySub.utr||"—":"—")+'</b></li>'+
    '<li><span class="tick">✓</span> Amount: <b>'+priceLabel(mySub?mySub.amount||priceAmount():priceAmount())+'</b> (one-time payment)</li>'+
@@ -1961,7 +1970,7 @@ function joinHTML(ctxId,openCoupon){
    var upi=S().upiId?'<div class="upirow"><span class="upiid" id="upiText">'+esc(S().upiId)+'</span><button class="smallbtn" id="copyUpi">📋 Copy UPI ID</button></div>'
     :'<p class="hint" style="text-align:center">UPI ID will be added by the admin soon.</p>';
    subCard='<div class="pricecard"><span class="popbadge">♾️ Lifetime Access</span>'+
-   '<h2 class="pop" style="font-size:clamp(19px,5vw,23px);line-height:1.3">Subscribe to Lifetime<br>for All Prompts</h2>'+
+   '<h2 class="pop" style="font-size:clamp(19px,5vw,23px);line-height:1.3">'+subscribeLabel()+'</h2>'+
    '<div class="price">₹'+priceAmount().toLocaleString("en-IN")+'<small> For Lifetime</small></div><p style="color:var(--mut)">One-time payment — no monthly charge, premium forever</p>'+
    '<ul class="feats"><li><span class="tick">✓</span> <b>Lifetime access</b> — pay once, premium forever</li><li><span class="tick">✓</span> Unlock all premium master prompts</li>'+
    '<li><span class="tick">✓</span> New viral prompts every week, before everyone else</li>'+
@@ -2190,8 +2199,89 @@ function adminHTML(){
  }
  return head+"</div>";
 }
-function openModal(html){$("modal").innerHTML=html;$("modalbg").classList.add("open")}
-function closeModal(){$("modalbg").classList.remove("open");var m=$("modal");m.style.maxWidth="";m.removeAttribute("role");m.removeAttribute("aria-modal");m.removeAttribute("aria-label")}
+/* ===== Popup scroll-lock =====
+   Popup khulte hi peeche wala page poori tarah lock ho jata hai —
+   popup ko touch/drag karne par bg page bilkul nahi hilta.
+   iOS Safari ke liye body position:fixed technique hai (sirf
+   overflow:hidden wahan kaam nahi karta): body ko current scroll
+   position par fixed kar dete hain, aur popup band hone par page
+   wahi position par wapas aa jata hai jahan tha. Popup ke andar
+   content zyada ho to sirf popup scroll hota hai (overscroll
+   contain + neeche touchmove edge-check). */
+var modalScrollY=null,modalPrevStyle=null;
+function currentScrollY(){return modalScrollY!==null?modalScrollY:window.scrollY}
+function lockPageScroll(){
+ if(modalScrollY!==null)return; /* popup pehle se khula hai (login ke baad dobara khulna) — purani position hi rakho */
+ modalScrollY=window.scrollY||window.pageYOffset||0;
+ var b=document.body,h=document.documentElement;
+ var sbw=Math.max(0,window.innerWidth-h.clientWidth); /* desktop scrollbar gayab hone se layout na hile */
+ modalPrevStyle={position:b.style.position,top:b.style.top,left:b.style.left,right:b.style.right,
+  width:b.style.width,overflow:b.style.overflow,paddingRight:b.style.paddingRight,htmlOverflow:h.style.overflow};
+ b.style.position="fixed";
+ b.style.top=(-modalScrollY)+"px";
+ b.style.left="0";b.style.right="0";b.style.width="100%";
+ b.style.overflow="hidden";
+ if(sbw)b.style.paddingRight=sbw+"px";
+ h.style.overflow="hidden";
+ h.classList.add("modal-open");b.classList.add("modal-open");}
+function unlockPageScroll(restore){
+ if(modalScrollY===null)return;
+ var y=modalScrollY,prev=modalPrevStyle||{};
+ modalScrollY=null;modalPrevStyle=null;
+ var b=document.body,h=document.documentElement;
+ b.style.position=prev.position||"";b.style.top=prev.top||"";
+ b.style.left=prev.left||"";b.style.right=prev.right||"";
+ b.style.width=prev.width||"";b.style.overflow=prev.overflow||"";
+ b.style.paddingRight=prev.paddingRight||"";
+ h.style.overflow=prev.htmlOverflow||"";
+ h.classList.remove("modal-open");b.classList.remove("modal-open");
+ /* page wahi position par wapas jahan popup khulne se pehle tha */
+ if(restore!==false)scrollInstant(y);}
+function openModal(html){
+ var m=$("modal");m.innerHTML=html;m.scrollTop=0;
+ lockPageScroll();
+ $("modalbg").classList.add("open");}
+function closeModal(restore){
+ /* onclick handler se MouseEvent aata hai — sirf explicit false
+    (page navigation) par position restore nahi hoti */
+ $("modalbg").classList.remove("open");
+ var m=$("modal");m.style.maxWidth="";m.removeAttribute("role");
+ m.removeAttribute("aria-modal");m.removeAttribute("aria-label");
+ unlockPageScroll(restore);}
+/* Touch drag: popup ke bahar ka touchmove hamesha roko, popup ke
+   andar sirf tab roko jab popup (ya andar wala scrollable hissa,
+   jaise textarea) apne kinare par ho aur drag usi disha me ja raha
+   ho — warna iOS par scroll peeche wale page tak chain ho jata hai. */
+var modalTouchY=null;
+document.addEventListener("touchstart",function(e){
+ modalTouchY=(e.touches&&e.touches[0])?e.touches[0].clientY:null;
+},{passive:true});
+document.addEventListener("touchmove",function(e){
+ if(modalScrollY===null)return;
+ if(e.touches&&e.touches.length>1)return; /* pinch-zoom na roko */
+ var m=$("modal"),t=e.touches&&e.touches[0];
+ if(!m||!m.contains(e.target)){e.preventDefault();return}
+ if(!t||modalTouchY===null)return;
+ var dy=t.clientY-modalTouchY;
+ modalTouchY=t.clientY;
+ /* sabse andar wala scrollable hissa dhoondo (textarea/popup khud) */
+ var el=e.target,scroller=null;
+ while(el&&el!==m.parentNode){
+  if(el.nodeType===1&&el.scrollHeight>el.clientHeight+1){
+   var oy=window.getComputedStyle(el).overflowY;
+   if(oy==="auto"||oy==="scroll"){scroller=el;break}}
+  el=el.parentNode;}
+ if(!scroller){e.preventDefault();return} /* popup me scroll karne ko kuch nahi — bg bhi na hile */
+ var atTop=scroller.scrollTop<=0;
+ var atBottom=scroller.scrollTop+scroller.clientHeight>=scroller.scrollHeight-1;
+ if((atTop&&dy>0)||(atBottom&&dy<0))e.preventDefault();
+},{passive:false});
+/* Desktop: popup ke bahar mouse-wheel se bhi bg page scroll na ho */
+document.addEventListener("wheel",function(e){
+ if(modalScrollY===null)return;
+ var m=$("modal");
+ if(!m||!m.contains(e.target))e.preventDefault();
+},{passive:false});
 function catOptionsHTML(selected){
  var has=DB.categories.some(function(c){return c.name===selected});
  return (has?"":'<option value="" selected>Uncategorized — choose a category</option>')+
@@ -2430,6 +2520,11 @@ function restoreSessionThenRender(route){
   render();
  });}
 function render(keepY){
+ /* Page navigation (hashchange / naya route) par popup khula reh
+    gaya ho — jaise popup khule me browser Back dab jaye — to popup
+    band karke scroll unlock kar do, warna bg page lock reh jayega.
+    In-place re-render (keepY number) par popup khula rehta hai. */
+ if(typeof keepY!=="number"&&$("modalbg").classList.contains("open"))closeModal(false);
  applyChrome();
  var hash=location.hash||"#/";
  var parts=hash.replace(/^#\//,"").split("?");
@@ -2485,7 +2580,10 @@ function render(keepY){
  /* keepY number ho to wahi scroll position rakho (Load More); hashchange
     event object bhejta hai, isliye typeof check zaroori hai. Navigation
     (naya route) par pehle ki tarah top se shuru karo. */
- if(typeof keepY==="number"){scrollInstant(keepY);requestAnimationFrame(function(){scrollInstant(keepY)})}
+ if(modalScrollY!==null){
+  /* popup khula hai aur bg page locked hai — scroll bilkul mat
+     chedo; popup band hote hi wahi purani position restore hogi */
+ }else if(typeof keepY==="number"){scrollInstant(keepY);requestAnimationFrame(function(){scrollInstant(keepY)})}
  else scrollInstant(0);
  bind();
 }
@@ -2640,7 +2738,7 @@ function downloadSkillFile(btn){
    wahi par chhota popup khulta hai: prompt ka naam, coupon code input +
    Apply (sahi code par popup band aur wahi prompt unlock dikhta hai,
    galat code par error popup me hi aata hai), aur neeche "Subscribe to
-   Lifetime for All Prompts" button jo subscription page par le jata hai
+   All Premium Only ₹199 Lifetime" button jo subscription page par le jata hai
    (wahan ke do-option layout waise hi rehta hai). Login na ho to popup
    ke andar hi login form aata hai; login ke baad wapas usi prompt ka
    popup khul jata hai taaki flow wahi se continue ho. Popup bahar
@@ -2650,7 +2748,7 @@ function openUnlockPopup(pid){
  if(!p||p.type!=="premium"){location.hash="#/join"+(pid&&pid!=="1"?"?prompt="+encodeURIComponent(pid):"");return}
  if(isUnlocked(p)){location.hash="#/prompt/"+encodeURIComponent(p.id);return}
  var loggedIn=!!sbToken(),st=subStatus();
- var subBtn='<a class="pillbtn popsub" id="popSubscribe" href="#/join?prompt='+encodeURIComponent(p.id)+'">Subscribe to Lifetime for All Prompts — '+priceLabel()+'</a>'+
+ var subBtn='<a class="pillbtn popsub" id="popSubscribe" href="#/join?prompt='+encodeURIComponent(p.id)+'">'+subscribeLabel()+'</a>'+
   '<p class="hint">One-time payment — all premium prompts unlock forever.</p>';
  var main;
  if(!loggedIn){
@@ -2731,7 +2829,7 @@ function openUnlockPopup(pid){
     closeModal();mySub=null;mySubLoaded=true;
     toast("👑 Welcome back!");location.hash="#/admin";render();return null;}
    return Promise.all([fetchMySub(),fetchMyUnlocks()]).then(function(){
-    var y=window.scrollY;
+    var y=currentScrollY(); /* popup khula hai, bg locked hai — asli position yahi hai (window.scrollY ab 0 hai) */
     render(y); /* header/cards login state update — modal #app ke bahar hai */
     if(isUnlocked(p)){
      closeModal();
