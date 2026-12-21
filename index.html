@@ -307,6 +307,17 @@ section.block{padding:clamp(24px,4.5vw,38px) 0 6px;position:relative}
 .lockinner h3{font-size:20px;margin:10px 0 6px}
 .lockinner p{color:var(--mut);font-size:14px;line-height:1.55;margin-bottom:18px}
 .lockinner .pillbtn{width:100%}
+/* locked detail par do unlock button: Use Coupon Code + Subscribe Lifetime */
+.lockactions{display:grid;gap:11px;margin-top:16px}
+.lockactions .pillbtn{width:100%;padding:15px 18px;line-height:1.4;text-align:center}
+.locknote{color:var(--mut);font-size:14px;line-height:1.6;margin-top:16px}
+/* locked premium: reference images blur + lock, download button nahi */
+.refimgwrap{position:relative;border-radius:14px;overflow:hidden;background:#000}
+.refgrid.single .refimgwrap{border-radius:18px}
+.refimgwrap .refimg{border:0;border-radius:0;filter:blur(12px) brightness(.72);transform:scale(1.12);pointer-events:none;user-select:none;-webkit-user-drag:none}
+.reflockicon{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;color:#fff;background:rgba(0,0,0,.28);text-shadow:0 4px 18px rgba(0,0,0,.7)}
+.reflockph{aspect-ratio:4/3;width:100%;background:linear-gradient(145deg,#2e2e2e,#0a0a0a 60%,#450a0a);filter:blur(2px);transform:scale(1.06)}
+.card[data-open-card]{cursor:pointer}
 /* coupon unlock: locked premium prompt ke neeche alag panel */
 .couponpanel{margin-top:20px;border-color:rgba(239,68,68,.45)}
 .couponrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
@@ -1646,7 +1657,7 @@ function cover(p,play,opt){
 }
 function cardHTML(p){
  var free=p.type==="free", unlocked=!free&&isUnlocked(p);
- return '<article class="card">'+cover(p,true)+'<div class="cardbody">'+
+ return '<article class="card" data-open-card="'+p.id+'">'+cover(p,true)+'<div class="cardbody">'+
  '<div class="cardtop"><span class="catpill">'+esc(p.category)+'</span><span class="status '+(free||unlocked?"free":"prem")+'">'+(free?"● Free":unlocked?"● Unlocked":"● Premium")+"</span></div>"+
  '<h3 data-open="'+p.id+'">'+esc(p.title)+"</h3>"+
  (p.desc?'<p class="desc">'+esc(p.desc)+"</p>":"")+
@@ -1829,10 +1840,22 @@ function browseHTML(){
    Download ke liye URL button ke attribute me nahi rakhte (badi data-URI
    image attribute me kat/escape ho sakti hai) — index se yahan se lete hain. */
 var detailRefImages=[];
-function refImagesHTML(p){
+function refImagesHTML(p,locked){
  var imgs=(p.refImages||[]).filter(function(u){return typeof u==="string"&&u.trim()});
- detailRefImages=imgs;
+ /* Locked premium par download ke liye images list hi nahi rakhte */
+ detailRefImages=locked?[]:imgs;
  if(!imgs.length)return "";
+ if(locked){
+  /* Reference images lock: blur + lock icon, koi download button nahi.
+     Unlock (coupon/subscription) hote hi wahi images saaf + download ke saath. */
+  /* Asli image URL locked state me DOM me bhejte hi nahi — sirf
+     blur placeholder + lock icon dikhta hai, taaki source se bhi
+     original image na nikle. Count/grid wahi rehta hai. */
+  return '<div class="refgrid'+(imgs.length===1?" single":"")+'">'+imgs.map(function(u,i){
+   return '<figure class="reffig"><div class="refimgwrap" role="img" aria-label="Reference image '+(i+1)+' locked"><div class="reflockph" aria-hidden="true"></div>'+
+   '<span class="reflockicon" aria-hidden="true">🔒</span></div></figure>';
+  }).join("")+'</div><p class="hint" style="text-align:center;margin-top:12px">🔒 Reference images are locked — unlock this prompt to view and download them.</p>';
+ }
  /* 2-column grid (.refgrid): admin jitni images add kare utni sab,
     rows badhti jati hain — yahan koi count limit nahi hai. Ek hi
     image ho to "single" class se woh full width dikhti hai. */
@@ -1886,21 +1909,34 @@ function detailHTML(p){
    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="pillbtn green" id="copyBtn">📋 Copy Skill File</button>'+
    '</div></div>';
  }else{
+  /* Locked premium detail: user andar aa sakta hai — title/description
+     aur Reference Video (neeche, unlocked) dikhta hai, lekin prompt/
+     skill file blur-lock rehta hai (copy/download button banta hi nahi)
+     aur reference images bhi lock rehti hain. Wahi page par do button:
+     "Use Coupon Code" (popup, sirf yehi prompt unlock) aur
+     "Subscribe to All Premium Only ₹199 Lifetime" (subscription page). */
+  var lockText=isApproved()?"This premium skill file will be published in the Supabase library soon — it will unlock right here as soon as it is published."
+     :subStatus()==="pending"?"⏳ Your payment approval is pending. As soon as the admin approves your UTR, this premium skill file will unlock for you. You can still use a coupon code for this prompt."
+     :subStatus()==="rejected"?"❌ Your last payment request was rejected. Use a coupon code for this prompt, or subscribe again and submit your UTR."
+     :sbToken()?"You are logged in, but premium is not unlocked yet. Use a coupon code to unlock only this prompt, or subscribe once to unlock all premium skill files forever."
+     :"Watch the reference video below for free. To unlock the complete master skill file and reference images, use a coupon code for this prompt or subscribe for lifetime access to all premium prompts.";
   body='<div class="panel"><h2>🔒 Premium <span>Skill File</span></h2><p class="hint" style="margin:0 0 14px">'+esc(p.desc)+'</p>'+
-   '<div class="lockwrap"><div class="promptbox blurbox" aria-hidden="true">'+esc((p.prompt||"=== SKILL FILE: "+p.title+" ===\n1. ROLE / GOAL\nPremium master skill — character bible, second-by-second scene breakdown, exact dialogue, negative prompt, series plan and 7-day posting calendar.").slice(0,420))+"…</div>"+
-   '<div class="lockcard"><div class="lockinner"><div class="lk">🔒</div><h3>This Is a Premium Skill File</h3>'+
-   "<p>"+(isApproved()?"This premium skill file will be published in the Supabase library soon — it will unlock right here as soon as it is published."
-     :subStatus()==="pending"?"⏳ Your payment approval is pending. As soon as the admin approves your UTR, this premium skill file will unlock for you."
-     :subStatus()==="rejected"?"❌ Your last payment request was rejected. Please check your UTR and submit again from the subscription page."
-     :sbToken()?"You are logged in, but premium is not unlocked yet. Get premium for just "+priceLabel()+" (one-time payment), pay by UPI and submit your UTR — after admin approval, all premium skill files unlock forever."
-     :"Log in or create an account, then get premium for just "+priceLabel()+" (one-time payment) to unlock the complete master skill file forever.")+"</p>"+
-   '<button type="button" class="pillbtn" data-join="'+p.id+'">'+(subStatus()==="pending"?"⏳ Approval Pending — View Status":"🔒 Join to Unlock")+"</button>"+'</div></div></div></div>'+couponSectionHTML(p);
+   '<div class="lockwrap"><div class="promptbox blurbox" aria-hidden="true">'+esc("=== SKILL FILE: "+p.title+" ===\n1. ROLE / GOAL\nPremium master skill — character bible, second-by-second scene breakdown, exact dialogue, negative prompt, series plan and 7-day posting calendar.\n2. SCENE BREAKDOWN\nLocked premium content — unlock to read the full skill file.")+"…</div>"+
+   '<div class="lockcard"><div class="lockinner"><div class="lk">🔒</div><h3>Premium Skill File Locked</h3>'+
+   '<p style="margin-bottom:0">Prompt, skill file and reference images unlock after coupon or subscription. The reference video below is free to watch.</p>'+
+   '</div></div></div>'+
+   '<p class="locknote">'+lockText+"</p>"+
+   (isApproved()?"":'<div class="lockactions">'+
+    '<button type="button" class="pillbtn green" data-join="'+p.id+'">🎟️ Use Coupon Code</button>'+
+    '<a class="pillbtn" href="#/join?prompt='+encodeURIComponent(p.id)+'">'+subscribeLabel()+'</a></div>')+
+   "</div>";
  }
  /* Andar thumbnail/cover kabhi nahi: side card sirf tab banta hai jab
     admin ne alag reference image(s) add ki hon (ya doc link ho). */
- var refHTML=refImagesHTML(p);
+ var refLocked=p.type==="premium"&&!isUnlocked(p);
+ var refHTML=refImagesHTML(p,refLocked);
  var docLink=(p.doc&&isUnlocked(p))?'<a class="pillbtn" style="display:block;text-align:center;margin-top:12px" href="'+esc(p.doc)+'" target="_blank" rel="noopener">📄 Open Original Prompt Doc</a>':"";
- var side=refHTML?'<div class="videocard"><h2 class="pop" style="font-size:16px;margin-bottom:12px">🖼 Reference Images</h2>'+refHTML+docLink+"</div>"
+ var side=refHTML?'<div class="videocard"><h2 class="pop" style="font-size:16px;margin-bottom:12px">'+(refLocked?"🔒":"🖼")+' Reference Images</h2>'+refHTML+docLink+"</div>"
   :(docLink?'<div class="videocard">'+docLink+"</div>":"");
  return '<div class="detailhero"><div class="wrap"><button class="backpill" onclick="history.back()">← Back</button>'+
  "<h1>"+esc(p.title)+"</h1>"+'<div class="metapills"><span>📁 '+esc(p.category)+"</span><span>🗓 Updated: "+esc(p.updated||"—")+"</span>"+
@@ -2856,6 +2892,11 @@ function openUnlockPopup(pid){
 function bind(){
  document.querySelectorAll("[data-open]").forEach(function(b){b.onclick=function(){location.hash="#/prompt/"+b.getAttribute("data-open")}});
  document.querySelectorAll("[data-join]").forEach(function(b){b.onclick=function(){openUnlockPopup(b.getAttribute("data-join"))}});
+ /* Paid/premium card par kahin bhi click = detail page ke andar.
+    Sirf "Join to Unlock" button par popup khulta hai (data-join). */
+ document.querySelectorAll("[data-open-card]").forEach(function(c){c.onclick=function(e){
+  if(e.target.closest("button,a,[data-join]"))return;
+  location.hash="#/prompt/"+encodeURIComponent(c.getAttribute("data-open-card"));}});
  document.querySelectorAll("[data-dlidx]").forEach(function(b){b.onclick=function(){downloadRefImage(b)}});
  var mh=$("moreHome");if(mh)mh.onclick=function(){state.homeShown+=8;render(window.scrollY)};
  var mhf=$("moreHomeFree");if(mhf)mhf.onclick=function(){state.homeFreeShown+=8;render(window.scrollY)};
