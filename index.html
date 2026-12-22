@@ -185,20 +185,25 @@ section.block{padding:clamp(24px,4.5vw,38px) 0 6px;position:relative}
 @media(hover:hover) and (pointer:fine){
  .card:hover,.card:focus-within{transform:translateY(-5px) scale(1.03);border-color:rgba(239,68,68,.35);box-shadow:var(--cardShadowHover);z-index:5;will-change:transform}
 }
-.cardbody{padding:14px 6px 6px;display:flex;flex-direction:column;gap:9px;flex:1;min-width:0}
+/* Card body me gap tight hai: category ke baad title, title ke bilkul
+   paas (3px) ek-line description, aur uske just neeche button.
+   Bahar Skill File preview nahi dikhta — wo sirf post kholne par
+   detail page ke andar hai. */
+.cardbody{padding:12px 6px 6px;display:flex;flex-direction:column;gap:0;flex:1;min-width:0}
 /* Card title sirf ek line me: jitna fit ho utna dikhe, baaki … se cut;
    pura title card kholne par detail page ke andar dikhta hai. Fixed
    one-line height se har card ka button ek hi jagah align rehta hai. */
-.card h3{font-size:16.5px;line-height:1.4;font-weight:700;display:block;height:1.4em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.card h3{font-size:16.5px;line-height:1.4;font-weight:700;display:block;height:1.4em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;margin-top:9px}
 .card h3:hover{color:var(--purple)}
-.desc{color:var(--mut);font-size:13.5px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.meta{color:var(--mut);font-size:13px;display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center}
+/* Description bhi sirf ek line me, title ke just neeche: zyada lambi
+   ho to … se cut, poori description detail page par milti hai.
+   Fixed one-line height se button har card me ek hi jagah rehta hai. */
+.desc{color:var(--mut);font-size:13.5px;line-height:1.45;display:block;height:1.45em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
 .cardtop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .catpill{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .status{font-weight:800;font-size:12.5px;text-transform:uppercase;letter-spacing:.05em}
 .status.free{color:var(--mintTxt)}
 .status.prem{color:var(--premTxt)}
-.sp{flex:1}
 /* ---------- thumbnail cover (always 16:9, never blank) ---------- */
 .cov{position:relative;width:100%;aspect-ratio:16/9;background:#111;overflow:hidden;flex:none}
 .cov>svg{position:absolute;inset:0;width:100%;height:100%;display:block;transition:transform .22s ease-out}
@@ -214,9 +219,10 @@ section.block{padding:clamp(24px,4.5vw,38px) 0 6px;position:relative}
 .pillbtn:hover{filter:brightness(1.14)}
 .pillbtn.green{background:var(--mintGrad);color:#fff;box-shadow:0 4px 12px rgba(34,197,94,.26)}
 .pillbtn.ghost{background:transparent;color:var(--txt);border:2px solid var(--line);box-shadow:none}
-/* Join to Unlock / Get Free Access: hamesha ek hi line me, wrap kabhi
-   nahi, har card me same height aur bottom par same position. */
-.fullbtn{width:100%;border-radius:999px;padding:0 12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;font-size:13px;line-height:1;height:48px;min-height:48px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;justify-content:center;flex:none;margin-top:auto}
+/* Join to Unlock / Get Free Access: description ke just neeche
+   (11px gap), hamesha ek hi line me, wrap kabhi nahi, har card me
+   same height aur same position. */
+.fullbtn{width:100%;border-radius:999px;padding:0 12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;font-size:13px;line-height:1;height:48px;min-height:48px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;justify-content:center;flex:none;margin-top:11px}
 .fullbtn.green{background:var(--mintGrad);color:#fff;box-shadow:0 4px 12px rgba(34,197,94,.24)}
 .fullbtn.green:hover{filter:brightness(1.08)}
 .fullbtn.red{background:var(--btnGrad);color:#fff;box-shadow:0 4px 12px rgba(220,38,38,.32)}
@@ -526,15 +532,15 @@ html.modal-open,body.modal-open{overflow:hidden;overscroll-behavior:none}
  .grid,.relgrid{gap:22px}
  .card{border-radius:24px;padding:12px;border:1px solid var(--cardBorder);background:var(--cardSurface);box-shadow:var(--cardShadow)}
  .card .cov{border-radius:16px}
- .cardbody{padding:15px 6px 6px;gap:10px}
- .card h3{font-size:18.5px;line-height:1.4;height:1.4em}
- .card .desc{font-size:14.5px}
+ .cardbody{padding:13px 6px 6px;gap:0}
+ .card h3{font-size:18.5px;line-height:1.4;height:1.4em;margin-top:10px}
+ .card .desc{font-size:14.5px;margin-top:3px}
  .cardtop{flex-wrap:nowrap;gap:8px}
  .catpill{font-size:11px;padding:5px 12px;letter-spacing:.05em;min-width:0}
  .status{font-size:12.5px;flex:none;white-space:nowrap}
  .badge{top:10px;right:10px;font-size:11px;padding:6px 11px}
  .cov .play{width:56px;height:56px;font-size:19px}
- .fullbtn{padding:0 12px;font-size:14px;height:52px;min-height:52px;letter-spacing:.05em;margin-top:auto}
+ .fullbtn{padding:0 12px;font-size:14px;height:52px;min-height:52px;letter-spacing:.05em;margin-top:12px}
 }
 
 /* PC par bade thumbnail ke hisab se title/play button bhi thode bade */
@@ -1649,9 +1655,7 @@ function cardHTML(p){
  return '<article class="card" data-open-card="'+p.id+'">'+cover(p,true)+'<div class="cardbody">'+
  '<div class="cardtop"><span class="catpill">'+esc(p.category)+'</span><span class="status '+(free||unlocked?"free":"prem")+'">'+(free?"● Free":unlocked?"● Unlocked":"● Premium")+"</span></div>"+
  '<h3 data-open="'+p.id+'" title="'+esc(p.title)+'">'+esc(p.title)+"</h3>"+
- (p.desc?'<p class="desc">'+esc(p.desc)+"</p>":"")+
- '<p class="meta"><span>📄 Skill File</span></p>'+
- '<div class="sp"></div>'+
+ '<p class="desc"'+(p.desc?' title="'+esc(p.desc)+'"':"")+">"+esc(p.desc||"")+"</p>"+
  '<button class="fullbtn '+(free||unlocked?"green":"red")+'" data-open="'+p.id+'">'+(free?"Get Free Access":(unlocked?"🔓 Open Premium":"🔒 Join to Unlock"))+"</button>"+
  "</div></article>";
 }
