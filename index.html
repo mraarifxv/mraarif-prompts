@@ -1915,7 +1915,7 @@ function refImagesHTML(p,locked){
  return '<div class="refgrid'+(imgs.length===1?" single":"")+'">'+imgs.map(function(u,i){
   var base=slugify(p.title)+"-reference-"+(i+1);
   var label="⬇ Download"+(imgs.length>1?" "+(i+1):" Image");
-  var btn='<button type="button" class="pillbtn green dlbtn" data-dlidx="'+i+'" data-dlname="'+esc(base)+'" aria-label="Download reference image '+(i+1)+'">'+label+'</button>';
+  var btn=/^https?:\/\//i.test(u)?'<a class="pillbtn green dlbtn" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="'+esc(directDownloadUrl(u))+'" download="'+esc(base)+'.'+imgExt("",u)+'" data-dlidx="'+i+'" data-dlname="'+esc(base)+'" aria-label="Download reference image '+(i+1)+'">'+label+'</a>':'<button type="button" class="pillbtn green dlbtn" data-dlidx="'+i+'" data-dlname="'+esc(base)+'" aria-label="Download reference image '+(i+1)+'">'+label+'</button>';
   return '<figure class="reffig"><img class="refimg" src="'+esc(u)+'" alt="'+esc(p.title)+' reference image '+(i+1)+'" loading="lazy" decoding="async">'+btn+'</figure>';
  }).join("")+'</div><p class="hint" style="text-align:center;margin-top:12px">Use these reference images with the skill file for the best result.</p>';
 }
@@ -3149,7 +3149,7 @@ function bind(){
  document.querySelectorAll("[data-open-card]").forEach(function(c){c.onclick=function(e){
   if(e.target.closest("button,a,[data-join]"))return;
   location.hash="#/prompt/"+encodeURIComponent(c.getAttribute("data-open-card"));}});
- document.querySelectorAll("[data-dlidx]").forEach(function(b){b.onclick=function(){downloadRefImage(b)}});
+ document.querySelectorAll("[data-dlidx]").forEach(function(b){b.onclick=function(){if(b.tagName==="A"){toast("⬇ Downloading — check your Downloads / Files");return;}downloadRefImage(b)}});
  var mh=$("moreHome");if(mh)mh.onclick=function(){state.homeShown+=8;render(window.scrollY)};
  var mhf=$("moreHomeFree");if(mhf)mhf.onclick=function(){state.homeFreeShown+=8;render(window.scrollY)};
  var mhp=$("moreHomePrem");if(mhp)mhp.onclick=function(){state.homePremShown+=8;render(window.scrollY)};
