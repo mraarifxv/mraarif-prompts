@@ -1629,7 +1629,7 @@ function cardHTML(p){
  '<div class="cardtop"><span class="catpill">'+esc(p.category)+'</span><span class="status '+(free||unlocked?"free":"prem")+'">'+(free?"● Free":unlocked?"● Unlocked":"● Premium")+"</span></div>"+
  '<h3 data-open="'+p.id+'" title="'+esc(p.title)+'">'+esc(p.title)+"</h3>"+
  (p.desc?'<p class="desc">'+esc(p.desc)+"</p>":"")+
- '<p class="meta"><span>📄 Skill File</span>'+(p.updated?"<span>🗓 "+esc(p.updated)+"</span>":"")+"</p>"+
+ '<p class="meta"><span>📄 Skill File</span></p>'+
  '<div class="sp"></div>'+
  '<button class="fullbtn '+(free||unlocked?"green":"red")+'" data-open="'+p.id+'">'+(free?"Get Free Access":(unlocked?"🔓 Open Premium":"🔒 Join to Unlock"))+"</button>"+
  "</div></article>";
@@ -2079,7 +2079,7 @@ function detailHTML(p){
  var side=refHTML?'<div class="videocard"><h2 class="pop" style="font-size:16px;margin-bottom:12px">'+(refLocked?"🔒":"🖼")+' Reference Images</h2>'+refHTML+docLink+"</div>"
   :(docLink?'<div class="videocard">'+docLink+"</div>":"");
  return '<div class="detailhero"><div class="wrap"><button class="backpill" onclick="history.back()">← Back</button>'+
- "<h1>"+esc(p.title)+"</h1>"+'<div class="metapills"><span>📁 '+esc(p.category)+"</span><span>🗓 Updated: "+esc(p.updated||"—")+"</span>"+
+ "<h1>"+esc(p.title)+"</h1>"+'<div class="metapills"><span>📁 '+esc(p.category)+"</span>"+
  "<span>📄 SKILL FILE</span><span>"+(p.type==="free"?"🟢 FREE":isCouponUnlocked(p)?"🔓 UNLOCKED WITH COUPON":"🔒 PREMIUM")+"</span>"+"</div></div></div>"+
  '<div class="wrap"><div class="detailgrid'+(side?"":" solo")+'">'+side+
  /* Reference Video hamesha prompt copy section ke neeche, usi column me */
@@ -2244,8 +2244,6 @@ function meHTML(){
  if(mySub&&!adm){
   if(mySub.utr)rows+='<div class="merow"><span class="k">UTR Submitted</span><span class="v">'+esc(mySub.utr)+'</span></div>';
   if(mySub.amount!=null)rows+='<div class="merow"><span class="k">Amount</span><span class="v">'+priceLabel(mySub.amount)+'</span></div>';
-  if(mySub.created_at)rows+='<div class="merow"><span class="k">Submitted On</span><span class="v">'+
-   esc(new Date(mySub.created_at).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}))+'</span></div>';
  }
  var couponCount=Object.keys(myUnlocked).length;
  if(couponCount&&!adm)
