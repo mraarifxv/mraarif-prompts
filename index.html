@@ -230,11 +230,23 @@ section.block{padding:clamp(24px,4.5vw,38px) 0 6px;position:relative}
 .pagehead h1 span{background:var(--headGrad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .pagehead p{color:var(--mut);margin-top:8px}
 .searchrow{display:flex;gap:10px;margin:20px 0 4px;flex-wrap:wrap}
-.searchbox{flex:1 1 240px;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:0 18px;min-width:0}
+.searchbox{flex:1 1 240px;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:0 10px 0 18px;min-width:0;box-shadow:var(--cardShadow)}
 .searchbox:focus-within{border-color:#dc2626}
 .searchbox input{flex:1;background:none;border:0;outline:0;height:52px;font-size:16px;min-width:0;color:var(--txt)}
+.searchbox input::placeholder{color:var(--mut)}
+.searchbox input::-webkit-search-cancel-button{display:none}
+.searchbox .sicon{flex:none;display:grid;place-items:center;color:var(--mut)}
+.searchbox:focus-within .sicon{color:#dc2626}
+.searchbox .sicon svg{width:20px;height:20px;display:block}
+.searchclear{flex:none;width:38px;height:38px;min-height:38px;border-radius:50%;background:var(--card2);border:1px solid var(--line);color:var(--txt);font-size:15px;font-weight:800;display:grid;place-items:center;padding:0}
+.searchclear:hover{border-color:#dc2626;color:var(--purple)}
 .searchrow .pillbtn{flex:0 1 auto}
 @media(max-width:560px){.searchrow .pillbtn{flex:1 1 100%}}
+/* Home search: header (MrAarif Prompts branding) ke theek neeche,
+   categories strip ke upar — title likhte hi free + premium saare
+   posted prompts me se live results neeche dikhte hain. */
+.homesearch{margin:4px 0 0}
+.homesearch .searchbox{width:100%}
 /* strip sliding hi rehti hai; mask-fade nahi hai. Padding upar-neeche
    itni hai ki button wali soft shadow strip ke overflow se kate nahi. */
 .chips{display:flex;gap:11px;flex-wrap:nowrap;align-items:center;overflow-x:auto;overflow-y:hidden;margin:-6px calc(-1 * clamp(14px,4vw,36px)) -14px;padding:16px clamp(14px,4vw,36px) 30px;scroll-padding-inline:clamp(14px,4vw,36px);scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none}.chips::-webkit-scrollbar{display:none}
@@ -1635,7 +1647,7 @@ function cardHTML(p){
  "</div></article>";
 }
 function bcardHTML(p){return cardHTML(p)}
-var state={homeShown:8,homeFreeShown:8,homePremShown:8,browseShown:12,browseFreeShown:12,browsePremShown:12,q:"",type:"all",cat:"all",sort:"new",homeSel:"recent"};
+var state={homeShown:8,homeFreeShown:8,homePremShown:8,browseShown:12,browseFreeShown:12,browsePremShown:12,q:"",homeQ:"",type:"all",cat:"all",sort:"new",homeSel:"recent"};
 function applyChrome(){
  var nm=(S().siteName||"MrAarif Prompts").trim().split(/\s+/);
  $("logoA").textContent=nm.slice(0,-1).join(" ")||nm[0];
@@ -1696,6 +1708,33 @@ function applyChrome(){
 function promptTime(p){var t=p&&p.created?Date.parse(p.created):NaN;return isNaN(t)?0:t}
 function recentList(){
  return DB.prompts.slice().sort(function(a,b){return promptTime(b)-promptTime(a)});}
+/* ---------- search (title se prompt dhundho) ----------
+   Home par search box categories ke upar hai; title ka koi bhi
+   hissa likhte hi free + premium saare posted prompts me se live
+   results aate hain. Category/description ke shabd bhi match hote
+   hain, lekin title match hamesha sabse upar dikhta hai. Kai shabd
+   likho to saare shabd match hone chahiye (kisi bhi order me). */
+function normSearch(s){return String(s||"").toLowerCase().replace(/\s+/g," ").trim()}
+function searchWords(q){return normSearch(q).split(" ").filter(Boolean)}
+function matchesQuery(p,q){
+ var words=searchWords(q);if(!words.length)return true;
+ var hay=normSearch(p.title+" "+p.category+" "+p.desc+" "+p.type);
+ return words.every(function(w){return hay.indexOf(w)>-1});}
+function searchRank(p,q){
+ var title=normSearch(p.title),phrase=normSearch(q),words=searchWords(q);
+ if(title===phrase)return 0;
+ if(title.indexOf(phrase)===0)return 1;
+ if(title.indexOf(phrase)>-1)return 2;
+ if(words.every(function(w){return title.indexOf(w)>-1}))return 3;
+ if(words.some(function(w){return title.indexOf(w)>-1}))return 4;
+ return 5;}
+function searchList(q){
+ return DB.prompts.filter(function(p){return matchesQuery(p,q)})
+  .sort(function(a,b){return searchRank(a,q)-searchRank(b,q)||promptTime(b)-promptTime(a)});}
+function searchBoxHTML(id,value,clearKind){
+ return '<div class="searchbox"><span class="sicon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.8-3.8"></path></svg></span>'+
+ '<input id="'+id+'" type="search" placeholder="Search prompts by title… e.g. Zelva, horror, dance" value="'+esc(value)+'" aria-label="Search prompts by title" autocomplete="off" enterkeyhint="search">'+
+ (value?'<button type="button" class="searchclear" data-clear-search="'+clearKind+'" aria-label="Clear search">✕</button>':"")+"</div>";}
 /* Ek hi sliding categories strip — home aur All Prompts dono jagah:
    All, phir Free, phir Recent chip, phir saari categories.
    Strip me Premium chip nahi hai. Ek time par ek hi chip select
@@ -1708,23 +1747,27 @@ function recentList(){
 function catChipsHTML(home){
  var nf=DB.prompts.filter(function(p){return p.type==="free"}).length;
  var sel=home?state.homeSel:null;
- var allOn=home?sel==="all":state.type==="all"&&state.cat==="all";
- var freeOn=home?sel==="free":state.type==="free";
- var recentOn=home?sel==="recent":state.type==="recent";
+ /* Home par search chal raha ho to koi chip selected nahi dikhta —
+    results saare prompts me se aate hain, chip dabate hi search
+    clear hokar wahi chip wali list khul jati hai. */
+ var searching=!!(home&&normSearch(state.homeQ));
+ var allOn=!searching&&(home?sel==="all":state.type==="all"&&state.cat==="all");
+ var freeOn=!searching&&(home?sel==="free":state.type==="free");
+ var recentOn=!searching&&(home?sel==="recent":state.type==="recent");
  var dh=home?' data-home="1"':"";
  return '<button class="chip '+(allOn?"on":"")+'" data-cat="all"'+dh+' aria-pressed="'+allOn+'">All <small>'+DB.prompts.length+"</small></button>"+
   '<button class="chip freechip '+(freeOn?"on":"")+'" data-type="free"'+dh+' aria-pressed="'+freeOn+'">🟢 Free <small>'+nf+"</small></button>"+
   '<button class="chip recentchip '+(recentOn?"on":"")+'" data-type="recent"'+dh+' aria-pressed="'+recentOn+'">🕐 Recent</button>'+
   DB.categories.map(function(c){var n=DB.prompts.filter(function(p){return p.category===c.name}).length;
-   var on=home?sel===c.name:state.type==="all"&&state.cat===c.name;
+   var on=!searching&&(home?sel===c.name:state.type==="all"&&state.cat===c.name);
    return '<button class="chip '+(on?"on":"")+'" data-cat="'+esc(c.name)+'"'+dh+' aria-pressed="'+on+'">'+esc(c.name)+" <small>"+n+"</small></button>"}).join("");
 }
 /* Free / Premium alag section (All par pehle jaisa) — dono list
    latest pehle (created_at descending), old baad me. */
-function promptSectionHTML(head,sub,list,shown,btnId,btnLabel){
- return '<section class="block band"><div class="wrap"><div class="sec-head"><h2>'+head+"</h2><p>"+sub+"</p></div>"+
+function promptSectionHTML(head,sub,list,shown,btnId,btnLabel,emptyHTML){
+ return '<section class="block band"><div class="wrap"><div class="sec-head"><h2>'+head+'</h2><p aria-live="polite">'+sub+"</p></div>"+
   (list.length?'<div class="grid">'+list.slice(0,shown).map(cardHTML).join("")+"</div>"
-   :'<div class="empty"><h3 style="margin-bottom:8px">No prompts here 😕</h3><p>Try another category.</p></div>')+
+   :(emptyHTML||'<div class="empty"><h3 style="margin-bottom:8px">No prompts here 😕</h3><p>Try another category.</p></div>'))+
   (list.length>shown?'<div class="loadwrap"><button class="pillbtn" id="'+btnId+'">'+btnLabel+"</button></div>":"")+
   "</div></section>";
 }
@@ -1736,7 +1779,19 @@ function homeHTML(){
  var sel=state.homeSel;
  var all=recentList();
  var sec;
- if(sel==="all"){
+ var query=normSearch(state.homeQ);
+ if(query){
+  /* Search: chip selection se alag, saare posted prompts (free +
+     premium) me title/category/description match — title match
+     sabse upar. Search clear karte hi pehle wali chip list wapas. */
+  var results=searchList(state.homeQ);
+  sec=promptSectionHTML('Search <span>Results</span>',
+   results.length+(results.length===1?" prompt":" prompts")+' found for “'+esc(state.homeQ.trim())+'”',
+   results,state.homeShown,"moreHome","Load More Results →",
+   '<div class="empty"><h3 style="margin-bottom:8px">No prompts found for “'+esc(state.homeQ.trim())+'” 😕</h3>'+
+   '<p>Check the spelling, or try a shorter word from the title.</p>'+
+   '<button type="button" class="pillbtn" data-clear-search="home" style="margin-top:18px">Clear Search</button></div>');
+ }else if(sel==="all"){
   sec=promptSectionHTML('Free <span>Prompts</span>',"Copy without logging in and make your video today",
     all.filter(function(p){return p.type==="free"}),state.homeFreeShown,"moreHomeFree","Load More Free Prompts →")+
    promptSectionHTML('Premium <span>Prompts</span>',"Master prompts that raise your chances of going viral the most",
@@ -1751,10 +1806,11 @@ function homeHTML(){
   else{head=esc(sel)+' <span>Prompts</span>';sub=list.length+" prompts — latest first";}
   sec=promptSectionHTML(head,sub,list,state.homeShown,"moreHome","Load More Prompts →");
  }
- /* Home seedha categories strip se shuru hota hai — upar koi
-    left-to-right jaane wali prompt cards (marquee) strip nahi hai. */
+ /* Home par sabse upar (header/branding ke theek neeche) search
+    box hai, uske neeche categories strip — koi marquee strip nahi. */
  return '<div class="hero">'+
  '<div class="wrap homecats">'+
+ '<div class="homesearch" role="search">'+searchBoxHTML("homeQ",state.homeQ,"home")+"</div>"+
  '<div class="chips" role="group" aria-label="Category filter">'+catChipsHTML(true)+"</div></div></div>"+
  sec;
 }
@@ -1764,11 +1820,13 @@ function filtered(){
     latest uploaded (created_at) sabse pehle. */
  if(state.type==="free"||state.type==="premium")list=list.filter(function(p){return p.type===state.type});
  if(state.cat!=="all")list=list.filter(function(p){return p.category===state.cat});
- if(state.q){var q=state.q.toLowerCase();list=list.filter(function(p){return(p.title+" "+p.category+" "+p.desc).toLowerCase().indexOf(q)>-1})}
- /* Default har list me latest pehle, old baad me (created_at desc) —
-    Free, Premium, category aur Recent sab par. Sort button se user
-    chahe to A-Z kar sakta hai. */
- if(state.type==="recent"||state.sort==="new")list.sort(function(a,b){return promptTime(b)-promptTime(a)});
+ if(normSearch(state.q))list=list.filter(function(p){return matchesQuery(p,state.q)});
+ /* Search me title match sabse upar; warna default har list me
+    latest pehle, old baad me (created_at desc) — Free, Premium,
+    category aur Recent sab par. Sort button se user chahe to
+    A-Z kar sakta hai. */
+ if(normSearch(state.q)&&state.sort!=="az")list.sort(function(a,b){return searchRank(a,state.q)-searchRank(b,state.q)||promptTime(b)-promptTime(a)});
+ else if(state.type==="recent"||state.sort==="new")list.sort(function(a,b){return promptTime(b)-promptTime(a)});
  else if(state.sort==="az")list.sort(function(a,b){return a.title.localeCompare(b.title)});
  return list;
 }
@@ -1778,7 +1836,7 @@ function browseHTML(){
  /* All par (koi search/category/type filter nahi) pehle jaisa Free
     section aur Premium section alag-alag, dono latest pehle.
     Search/Free/Premium/Recent/category par ek hi list. */
- var splitAll=state.type==="all"&&state.cat==="all"&&!state.q;
+ var splitAll=state.type==="all"&&state.cat==="all"&&!normSearch(state.q);
  var body;
  if(splitAll){
   body=promptSectionHTML('Free <span>Prompts</span>',"Copy without logging in and make your video today",
@@ -1790,12 +1848,12 @@ function browseHTML(){
  }else{
   body='<div class="wrap">'+
    (list.length?'<div class="grid">'+list.slice(0,state.browseShown).map(bcardHTML).join("")+"</div>"
-     :'<div class="empty"><h3 style="margin-bottom:8px">No prompts found 😕</h3><p>Change your search or filter and try again.</p></div>')+
+     :'<div class="empty"><h3 style="margin-bottom:8px">No prompts found 😕</h3><p>Change your search or filter and try again.</p>'+(normSearch(state.q)?'<button type="button" class="pillbtn" data-clear-search="browse" style="margin-top:18px">Clear Search</button>':"")+"</div>")+
    (list.length>state.browseShown?'<div class="loadwrap" style="margin-top:14px"><button class="pillbtn" id="moreBrowse">Load More '+(isRecent?"Recent ":"")+'Prompts →</button></div>':"")+
    "</div>";
  }
  return '<div class="wrap"><div class="pagehead"><h1>'+(isRecent?"Recent":"All")+' <span>Prompts</span></h1><p>'+list.length+(isRecent?" prompts — latest uploaded first, free and premium together":" prompts found — search, filter, copy")+"</p></div>"+
- '<div class="searchrow"><div class="searchbox"><span>🔍</span><input id="q" type="search" placeholder="Search prompts... e.g. horror, dance, avatar" value="'+esc(state.q)+'" aria-label="Search prompts"></div>'+
+ '<div class="searchrow" role="search">'+searchBoxHTML("q",state.q,"browse")+
  /* Recent me order hamesha newest pehle fixed hai, isliye wahan
     Sort button nahi dikhate. */
  (isRecent?"":'<button class="pillbtn" id="sortBtn">Sort: '+(state.sort==="new"?"Newest":"A–Z")+"</button>")+"</div>"+
@@ -2766,6 +2824,11 @@ function render(keepY){
     band karke scroll unlock kar do, warna bg page lock reh jayega.
     In-place re-render (keepY number) par popup khula rehta hai. */
  if(typeof keepY!=="number"&&$("modalbg").classList.contains("open"))closeModal(false);
+ /* Search box me type karte time re-render ho (live results ya data
+    load) to focus + caret wahi rahe — keyboard band nahi hoga. */
+ var ae=document.activeElement;
+ var focusId=(ae&&(ae.id==="homeQ"||ae.id==="q"))?ae.id:null;
+ var focusPos=focusId?ae.selectionStart:null;
  applyChrome();
  var hash=location.hash||"#/";
  var parts=hash.replace(/^#\//,"").split("?");
@@ -2790,8 +2853,6 @@ function render(keepY){
 
    if(qs.get("q"))state.q=qs.get("q");
    app.innerHTML=browseHTML();document.title="All Prompts — "+S().siteName;
-   var q=$("q"); if(q){q.addEventListener("input",function(){state.q=q.value;state.browseShown=12;
-     var pos=q.selectionStart;app.innerHTML=browseHTML();var nq=$("q");nq.focus();nq.setSelectionRange(pos,pos);bind()})}
  }
  else if(route.indexOf("prompt/")===0){
    var id=decodeURIComponent(route.slice(7));
@@ -2827,6 +2888,9 @@ function render(keepY){
  }else if(typeof keepY==="number"){scrollInstant(keepY);requestAnimationFrame(function(){scrollInstant(keepY)})}
  else scrollInstant(0);
  bind();
+ if(focusId){var nf=$(focusId);
+  if(nf){try{nf.focus({preventScroll:true})}catch(e){nf.focus()}
+   if(focusPos!==null&&focusPos!==undefined){try{nf.setSelectionRange(focusPos,focusPos)}catch(e){}}}}
 }
 /* ---------- download engine: reference image + skill file ----------
    - Skill ZIP: direct-download anchor/navigation (fetch/blob
@@ -3080,12 +3144,23 @@ function bind(){
  var mbf=$("moreBrowseFree");if(mbf)mbf.onclick=function(){state.browseFreeShown+=12;render(window.scrollY)};
  var mbp=$("moreBrowsePrem");if(mbp)mbp.onclick=function(){state.browsePremShown+=12;render(window.scrollY)};
  var sb=$("sortBtn");if(sb)sb.onclick=function(){state.sort=state.sort==="new"?"az":"new";render(window.scrollY)};
+ /* Live search: har letter par results update, focus/caret render()
+    sambhalta hai. Home search saare prompts me, All Prompts search
+    current filter ke andar. */
+ var hq=$("homeQ");if(hq)hq.oninput=function(){state.homeQ=hq.value;state.homeShown=8;render(window.scrollY)};
+ var bq=$("q");if(bq)bq.oninput=function(){state.q=bq.value;state.browseShown=12;render(window.scrollY)};
+ document.querySelectorAll("[data-clear-search]").forEach(function(b){b.onclick=function(){
+  var kind=b.getAttribute("data-clear-search");
+  if(kind==="home"){state.homeQ="";state.homeShown=8}else{state.q="";state.browseShown=12}
+  render(window.scrollY);
+  var inp=$(kind==="home"?"homeQ":"q");
+  if(inp){try{inp.focus({preventScroll:true})}catch(e){inp.focus()}}}});
  document.querySelectorAll("[data-type]").forEach(function(b){b.onclick=function(){
   /* Home chip: wahi ek home list filter hoti hai (default Recent).
      All Prompts chip: Free = sirf free, Recent = latest uploaded
      pehle (free + premium dono), category filter hat jata hai. */
   if(b.getAttribute("data-home")){
-   state.homeSel=b.getAttribute("data-type");
+   state.homeSel=b.getAttribute("data-type");state.homeQ="";
    state.homeShown=8;state.homeFreeShown=8;state.homePremShown=8;
   }else{
    state.type=b.getAttribute("data-type");state.cat="all";
@@ -3097,7 +3172,7 @@ function bind(){
   /* Category chip (ya All): home par home list, All Prompts par
      type filter hatakar sirf wahi category */
   if(b.getAttribute("data-home")){
-   state.homeSel=b.getAttribute("data-cat");
+   state.homeSel=b.getAttribute("data-cat");state.homeQ="";
    state.homeShown=8;state.homeFreeShown=8;state.homePremShown=8;
   }else{
    state.cat=b.getAttribute("data-cat");state.type="all";
