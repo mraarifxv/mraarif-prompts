@@ -169,14 +169,14 @@ section.block{padding:clamp(24px,4.5vw,38px) 0 6px;position:relative}
 .sec-head p{color:var(--mut);margin-top:8px;font-size:clamp(14px,2.6vw,16px)}
 .sec-head:after{content:"";display:block;width:64px;height:4px;border-radius:99px;background:linear-gradient(90deg,var(--txt),#dc2626);margin:12px auto 0}
 .band{position:relative}
-/* responsive grid: mobile 2 columns (2x2), tablet 3, desktop 4 */
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;position:relative;z-index:1}
-@media(min-width:560px){.grid{gap:clamp(14px,2.2vw,22px)}}
-@media(min-width:920px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(min-width:1220px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.relgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:780px;margin:0 auto;position:relative;z-index:1}
-@media(min-width:560px){.relgrid{gap:clamp(14px,2.2vw,22px)}}
-}
+/* responsive grid: bade thumbnail ke liye mobile par sirf 1 column
+   (ek post poori width me), tablet/small laptop par 2, PC par 3
+   (pehle 4 the, isliye PC par bhi har thumbnail ab bada dikhta hai) */
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;position:relative;z-index:1}
+@media(min-width:640px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,2.4vw,26px)}}
+@media(min-width:1100px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.relgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;max-width:920px;margin:0 auto;position:relative;z-index:1}
+@media(min-width:640px){.relgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,2.4vw,26px)}}
 /* each prompt in its own rounded box/card: thumbnail + title + category/status + button all inside.
    Separation soft shadow se hai, stroke sirf 1px halka sa — strong border nahi. */
 .card{background:var(--cardSurface);border:1px solid var(--cardBorder);border-radius:24px;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--cardShadow);transition:transform .18s ease-out;min-width:0;position:relative;transform-origin:center;padding:10px}
@@ -516,24 +516,33 @@ html.modal-open,body.modal-open{overflow:hidden;overscroll-behavior:none}
 .x{float:right;width:44px;height:44px;border-radius:50%;background:var(--card2);color:var(--txt);font-size:16px}
 .view{display:none}
 .view.on{display:block}
-/* compact cards so 2 columns stay clean on small phones.
-   Mobile par har post shadow se separate dikhe: stroke sirf 1px halka
+/* Mobile par 1 hi post ek line me, poori width ka bada thumbnail.
+   Card ke andar title/badge/button bhi usi hisab se bade hain.
+   Har post shadow se separate dikhe: stroke sirf 1px halka
    (almost none), card background page se thoda alag aur clear soft
    drop shadow, taaki thumbnail + category + title + Get Access button
    sab usi ek card ke andar lagein, floating nahi. */
-@media(max-width:640px){
- .grid,.relgrid{gap:18px 12px}
- .card{border-radius:20px;padding:9px;border:1px solid var(--cardBorder);background:var(--cardSurface);box-shadow:var(--cardShadow)}
- .card .cov{border-radius:13px}
- .cardbody{padding:11px 4px 5px;gap:7px}
- .card h3{font-size:13.5px;line-height:1.35;height:1.35em}
- .card .desc,.card .meta{display:none}
- .cardtop{flex-wrap:nowrap;gap:6px}
- .catpill{font-size:9.5px;padding:3px 8px;letter-spacing:.03em;min-width:0}
- .status{font-size:10.5px;flex:none;white-space:nowrap}
- .badge{top:6px;right:6px;font-size:9px;padding:4px 8px}
- .cov .play{width:34px;height:34px;font-size:12px}
- .fullbtn{padding:0 4px;font-size:clamp(10px,2.9vw,11px);height:44px;min-height:44px;letter-spacing:.02em;margin-top:auto}
+@media(max-width:639px){
+ .grid,.relgrid{gap:22px}
+ .card{border-radius:24px;padding:12px;border:1px solid var(--cardBorder);background:var(--cardSurface);box-shadow:var(--cardShadow)}
+ .card .cov{border-radius:16px}
+ .cardbody{padding:15px 6px 6px;gap:10px}
+ .card h3{font-size:18.5px;line-height:1.4;height:1.4em}
+ .card .desc{font-size:14.5px}
+ .cardtop{flex-wrap:nowrap;gap:8px}
+ .catpill{font-size:11px;padding:5px 12px;letter-spacing:.05em;min-width:0}
+ .status{font-size:12.5px;flex:none;white-space:nowrap}
+ .badge{top:10px;right:10px;font-size:11px;padding:6px 11px}
+ .cov .play{width:56px;height:56px;font-size:19px}
+ .fullbtn{padding:0 12px;font-size:14px;height:52px;min-height:52px;letter-spacing:.05em;margin-top:auto}
+}
+
+/* PC par bade thumbnail ke hisab se title/play button bhi thode bade */
+@media(min-width:1100px){
+ .card{padding:12px}
+ .card h3{font-size:18px}
+ .cov .play{width:56px;height:56px;font-size:19px}
+ .fullbtn{height:52px;min-height:52px;font-size:13.5px}
 }
 
 /* hover pop: rounded corners stay fully rounded, no square outline/box behind */
@@ -541,7 +550,7 @@ html.modal-open,body.modal-open{overflow:hidden;overscroll-behavior:none}
 .card:hover,.card:focus-within,.card:active{outline:none;border-radius:24px}
 .card .cov{overflow:hidden;transform:translateZ(0)}
 .card .cov{border-radius:16px}
-@media(max-width:640px){.card:hover,.card:focus-within,.card:active{border-radius:20px}.card .cov{border-radius:13px}}
+@media(max-width:639px){.card:hover,.card:focus-within,.card:active{border-radius:24px}.card .cov{border-radius:16px}}
 .qrbox{background:#fff;border-radius:22px;padding:18px;text-align:center;margin:18px auto;max-width:320px}
 .qrbox img{width:100%;max-width:260px;height:auto;display:block;margin:0 auto;border-radius:12px}
 .qrbox p{color:#111;font-weight:700;font-size:13.5px;margin-top:10px}
