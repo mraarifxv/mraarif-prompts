@@ -300,10 +300,9 @@ section.block{padding:clamp(24px,4.5vw,38px) 0 6px;position:relative}
 /* skill file download: prompt box ke theek upar ek hi line ki chhoti
    si strip — black gradient bar (category chips jaisa), laal circle
    me download icon, right me .ZIP chip. Text kabhi wrap nahi hota. */
-.skilldl{display:flex;align-items:center;gap:11px;width:100%;min-height:50px;margin:0 0 12px;padding:7px 14px 7px 8px;background:linear-gradient(120deg,#2e2e2e,#141414 55%,#000);border:1px solid rgba(239,68,68,.45);border-radius:999px;color:#fff;text-align:left;box-shadow:0 4px 12px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.16);transition:transform .12s ease-out;-webkit-tap-highlight-color:transparent}
+.skilldl{display:flex;align-items:center;gap:11px;width:100%;min-height:50px;margin:0 0 12px;padding:7px 14px 7px 8px;background:linear-gradient(120deg,#2e2e2e,#141414 55%,#000);border:1px solid rgba(239,68,68,.45);border-radius:999px;color:#fff;text-align:left;font-family:inherit;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.16);transition:transform .12s ease-out;-webkit-tap-highlight-color:transparent}
 .skilldl:hover{filter:brightness(1.18)}
 .skilldl:active{transform:scale(.985)}
-.skilldl:disabled{opacity:.65;cursor:wait}
 .skilldl-ic{width:36px;height:36px;border-radius:50%;background:var(--btnGrad);color:#fff;display:grid;place-items:center;font-size:16px;font-weight:900;flex:none;box-shadow:0 6px 16px rgba(220,38,38,.42)}
 .skilldl-label{flex:1;min-width:0;font-weight:800;font-size:14.5px;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .skilldl-ext{flex:none;font-size:11px;font-weight:900;letter-spacing:.07em;border:1.5px solid rgba(255,255,255,.55);border-radius:999px;padding:4px 10px}
@@ -1836,12 +1835,12 @@ function refImagesHTML(p,locked){
     width ke hisab se zyada column. Admin jitni images add kare
     utni sab, rows badhti jati hain — koi count limit nahi. Ek hi
     image ho to "single" class se woh bhi chhoti hi dikhti hai. */
- /* Download hamesha in-app: har image par button hai (external link
-    kabhi nahi). Tap par download engine image ko fetch karke blob
-    banata hai aur yahin save/share sheet kholta hai — web ho ya
-    Android/iPhone app, external browser me kuch nahi jata. URL
-    button attribute me nahi rakhte (badi data-URI kat sakti hai),
-    index se detailRefImages se lete hain. */
+ /* Har image par download button hai. Tap par download engine
+    image ko fetch karke blob banata hai aur yahin save/share
+    sheet kholta hai; fetch CORS se ruk jaye to preview sheet me
+    direct-download anchor fallback milta hai (skill ZIP jaisa
+    hi). URL button attribute me nahi rakhte (badi data-URI kat
+    sakti hai), index se detailRefImages se lete hain. */
  return '<div class="refgrid'+(imgs.length===1?" single":"")+'">'+imgs.map(function(u,i){
   var base=slugify(p.title)+"-reference-"+(i+1);
   var label="⬇ Download"+(imgs.length>1?" "+(i+1):" Image");
@@ -1851,8 +1850,43 @@ function refImagesHTML(p,locked){
 }
 /* Download Skill File button ke liye current detail prompt yahan
    rakha jata hai (detailRefImages jaisa hi pattern) — premium body
-   load hone par p.prompt bhar jata hai, download wahi uthata hai. */
+   load hone par p.prompt bhar jata hai, download wahi uthata hai.
+   App WebView bhi #skillDlBtn + detailPrompt.skillZip se hi
+   download intercept karta hai, isliye dono naam aise hi rakho. */
 var detailPrompt=null;
+/* Admin jo bhi link daale, use browser/app ke native download ke
+   liye direct-download URL banao. ZIP ko fetch/blob se download
+   NAHI karte — Archive.org / Google Drive jaise host CORS se fetch
+   rok dete the aur click par error aa jata tha. Direct anchor
+   navigation par browser khud download karta hai (host ka
+   Content-Disposition), aur app WebView ka download intercept bhi
+   wahi navigation pakad leta hai — koi error toast nahi.
+   - Google Drive share/view link -> uc?export=download direct link
+   - Dropbox share link -> dl=1 (direct download)
+   - Archive.org / baaki direct .zip link -> jaisa hai waisa */
+function directDownloadUrl(raw){
+ var u=String(raw||"").trim();
+ if(!u)return "";
+ if(/^\/\//.test(u))u="https:"+u;
+ else if(/^http:\/\//i.test(u))u="https://"+u.slice(7);
+ if(/^https:\/\/(drive|docs)\.google\.com\//i.test(u)){
+  var m=u.match(/\/file\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/);
+  if(m)return "https://drive.google.com/uc?export=download&id="+m[1];
+ }
+ if(/^https:\/\/(www\.)?dropbox\.com\//i.test(u)){
+  if(/[?&]dl=/.test(u))u=u.replace(/([?&])dl=[^&#]*/,"$1dl=1");
+  else u+=(u.indexOf("?")>=0?"&":"?")+"dl=1";
+ }
+ return u;
+}
+function skillZipFilename(p,url){
+ var base="";
+ try{
+  var path=String(url||"").split(/[?#]/)[0];
+  base=decodeURIComponent(path.split("/").pop()||"");
+ }catch(e){}
+ if(/\.zip$/i.test(base))return base.replace(/[\\/:*?"<>|]/g,"-").slice(0,140);
+ return slugify((p&&p.title)||"skill-file")+"-skill.zip";}
 /* Reference Video: admin jo bhi YouTube link daale — watch, youtu.be,
    shorts, embed ya live — sab se video id nikalta hai. Video hamesha
    website/Android app ke ANDAR hi play hota hai, YouTube site/app par
@@ -1999,9 +2033,15 @@ function detailHTML(p){
      Skill ZIP link add kiya ho (jaise Zack D skill zip) — aur sirf
      unlocked prompt par (free, ya premium approved/coupon/admin).
      Zip link na ho to download button banta hi nahi, sirf Copy
-     Skill File rehta hai. Auto-generated .md download hata diya hai. */
-  var zipBtn=(p.skillZip&&String(p.skillZip).trim())
-   ?'<button type="button" class="skilldl" id="skillDlBtn" aria-label="Download skill file (.zip)"><span class="skilldl-ic" aria-hidden="true">⬇</span><span class="skilldl-label">Download Skill File (.zip)</span><span class="skilldl-ext" aria-hidden="true">.ZIP</span></button>'
+     Skill File rehta hai. Auto-generated .md download hata diya hai.
+     Ye ek asli direct-download anchor hai (fetch/blob nahi):
+     click par browser/app native download shuru karta hai, CORS
+     wala error kabhi nahi aata. target="_blank" jaan-boojh kar
+     nahi hai — app WebView me naya window aksar fail hota hai,
+     same-tab navigation hi uska download intercept pakadta hai. */
+  var zipUrl=directDownloadUrl(p.skillZip);
+  var zipBtn=zipUrl
+   ?'<a class="skilldl" id="skillDlBtn" href="'+esc(zipUrl)+'" download="'+esc(skillZipFilename(p,p.skillZip))+'" aria-label="Download skill file (.zip)"><span class="skilldl-ic" aria-hidden="true">⬇</span><span class="skilldl-label">Download Skill File (.zip)</span><span class="skilldl-ext" aria-hidden="true">.ZIP</span></a>'
    :"";
   body='<div class="panel"><h2>📋 Full <span>Skill File</span></h2><p class="hint" style="margin:0 0 14px">'+esc(p.desc)+'</p>'+
    zipBtn+
@@ -2491,7 +2531,7 @@ function promptForm(p){
  '<label class="fl" for="fVideo">Reference Video (YouTube Link)</label><input class="inp" id="fVideo" type="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" value="'+esc(p.video||"")+'" placeholder="https://www.youtube.com/watch?v=... or https://youtube.com/shorts/...">'+
  '<p class="hint" style="margin-top:8px">This video shows on the prompt page, below the prompt copy section. Paste any YouTube link — watch, youtu.be or Shorts. Leave empty to hide the Reference Video section.</p>'+
  '<label class="fl" for="fSkillZip">Skill ZIP File Link (optional)</label><input class="inp" id="fSkillZip" type="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" value="'+esc(p.skillZip||"")+'" placeholder="https://.../skill-file.zip">'+
- '<p class="hint" id="fSkillZipHint" style="margin-top:8px">Poora skill package <b>.zip</b> me upload karke uska <b>direct download link</b> yahan paste karo (jaise Zack D skill zip — Supabase Storage / GitHub Release jaisa direct .zip link best hai). Link hoga tabhi prompt page par <b>Download Skill File (.zip)</b> button dikhega; <b>khaali chhodoge to koi download button nahi dikhega, sirf Copy Prompt rahega.</b></p>'+
+ '<p class="hint" id="fSkillZipHint" style="margin-top:8px">Poora skill package <b>.zip</b> me upload karke uska link yahan paste karo (Archive.org / Google Drive / Supabase Storage / GitHub Release — Drive ka share link bhi chalega, click par file direct download hogi). Link hoga tabhi prompt page par <b>Download Skill File (.zip)</b> button dikhega; <b>khaali chhodoge to koi download button nahi dikhega, sirf Copy Prompt rahega.</b></p>'+
  '<label class="fl">Short Description</label><textarea class="inp" id="fDesc" rows="2" placeholder="1-2 lines shown on the card">'+esc(p.desc)+"</textarea>"+
  '<label class="fl">Full Prompt Text *</label><textarea class="inp" id="fPrompt" rows="9" placeholder="Write the full prompt here that the user will copy...">'+esc(p.prompt)+"</textarea>"+
  '<div class="err" id="fErr">Both title and prompt are required.</div>'+
@@ -2791,18 +2831,16 @@ function render(keepY){
  bind();
 }
 /* ---------- download engine: reference image + skill file ----------
-   Download hamesha page/app ke ANDAR hota hai — external browser
-   kabhi nahi khulta:
-   - File pehle yahin blob banti hai (reference image fetch/canvas
-     se, skill file yahin ke content se).
-   - Mobile/app par jahan file share supported hai, in-app save
-     sheet khulta hai: "Save / Share" se system save sheet (Files/
-     Photos me save), saath me blob "Download" button bhi.
-   - Desktop par blob seedha isi page se download ho jata hai
-     (koi naya tab nahi).
-   - Image fetch CORS se ruk jaye to bhi bahar nahi bhejte: in-app
-     preview sheet me image dikha kar long-press/right-click se
-     save karne ko kehte hain, Retry bhi wahi rehta hai. */
+   - Skill ZIP: direct-download anchor/navigation (fetch/blob
+     bilkul nahi — Archive/Drive host CORS se fetch rok dete the
+     aur click par error aa jata tha). Browser/app khud native
+     download karta hai; app WebView #skillDlBtn ki navigation
+     intercept karke wahi file download karta hai.
+   - Reference image: pehle yahin fetch/canvas se blob bankar
+     in-app save sheet khulta hai (mobile par Save/Share, desktop
+     par seedha blob download). Fetch CORS se ruk jaye to wahi
+     reliable fallback: preview sheet me direct-download anchor
+     + long-press save + Retry. */
 function imgExt(blobType,url){
  var map={"image/jpeg":"jpg","image/jpg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","image/avif":"avif","image/svg+xml":"svg","image/bmp":"bmp","image/heic":"heic","image/heif":"heif"};
  var t=String(blobType||"").split(";")[0].trim().toLowerCase();
@@ -2895,12 +2933,21 @@ function refImageCanvasBlob(url){
   img.src=url;});
 }
 function openRefPreviewSheet(url,retryBtn){
+ /* Fetch/canvas dono ruk gaye (CORS) — skill ZIP jaisa hi reliable
+    fallback: direct-download anchor, browser/app native download
+    karega. Saath me long-press save aur Retry bhi rehta hai. */
+ var direct=directDownloadUrl(url);
+ var dlName=retryBtn?(retryBtn.getAttribute("data-dlname")||"reference-image"):"reference-image";
  openModal('<button class="x" data-close aria-label="Close">✕</button>'+
   '<div class="savesheet"><h3>🖼 Save <span>Image</span></h3>'+
   '<img class="saveprev" src="'+esc(url)+'" alt="Reference image preview">'+
-  '<p class="savehint">Press and hold the image (or right-click it) and choose <b>Save Image</b> — it saves right from here.</p>'+
-  '<div class="saveactions"><button type="button" class="pillbtn green" id="saveRetryBtn">↻ Try Download Again</button></div></div>');
+  '<p class="savehint">Tap <b>Direct Download</b> — ya image ko press-and-hold (right-click) karke <b>Save Image</b> choose karo.</p>'+
+  '<div class="saveactions">'+
+  '<a class="pillbtn green" id="saveDirectBtn" href="'+esc(direct)+'" download="'+esc(dlName)+"."+imgExt("",url)+'">⬇ Direct Download</a>'+
+  '<button type="button" class="pillbtn ghost" id="saveRetryBtn">↻ Try Download Again</button></div></div>');
  bindModal();
+ var d=$("saveDirectBtn");
+ if(d)d.onclick=function(){toast("⬇ Downloading — check your Downloads / Files")};
  var r=$("saveRetryBtn");
  if(r)r.onclick=function(){closeModal();if(retryBtn)downloadRefImage(retryBtn)};
 }
@@ -2933,65 +2980,31 @@ function downloadRefImage(b){
    done();
    openRefPreviewSheet(url,b);});});
 }
-/* Skill ZIP download: sirf tab chalta hai jab admin ne is prompt ke
-   liye zip link add kiya ho (button hi tabhi banta hai). Zip yahin
-   fetch hokar blob banti hai aur in-app save sheet / isi page se
-   download hoti hai — external browser kabhi nahi khulta, bilkul
-   reference image download ki tarah. Host CORS se fetch rok de to
-   in-app sheet me Retry + Copy ZIP Link milta hai, bahar redirect
-   phir bhi nahi hota. Auto-generated .md file ab nahi banti. */
-function skillZipFilename(p,url){
- var base="";
- try{
-  var path=String(url||"").split(/[?#]/)[0];
-  base=decodeURIComponent(path.split("/").pop()||"");
- }catch(e){}
- if(/\.zip$/i.test(base))return base.replace(/[\\/:*?"<>|]/g,"-").slice(0,140);
- return slugify(p.title||"skill-file")+"-skill.zip";}
-function openZipFallbackSheet(url,filename,retryBtn){
- openModal('<button class="x" data-close aria-label="Close">✕</button>'+
-  '<div class="savesheet"><h3>⬇ Save <span>Skill ZIP</span></h3>'+
-  '<div class="savefile" aria-hidden="true">📦</div>'+
-  '<div class="savename">'+esc(filename)+'</div>'+
-  '<p class="savehint">Download yahan se direct nahi ho paya (file host ne roka). <b>Try Download Again</b> dabao, ya ZIP link copy karke browser me paste karke download kar lo.</p>'+
-  '<div class="saveactions">'+
-  '<button type="button" class="pillbtn green" id="zipRetryBtn">↻ Try Download Again</button>'+
-  '<button type="button" class="pillbtn ghost" id="zipCopyBtn">📋 Copy ZIP Link</button>'+
-  '</div></div>');
- bindModal();
- var r=$("zipRetryBtn");
- if(r)r.onclick=function(){closeModal();if(retryBtn)downloadSkillFile(retryBtn)};
- var c=$("zipCopyBtn");
- if(c)c.onclick=function(){
-  function done(){c.textContent="✅ Link Copied!";toast("📋 ZIP link copied")}
-  if(navigator.clipboard&&navigator.clipboard.writeText)
-   navigator.clipboard.writeText(url).then(done,function(){fallback()});
-  else fallback();
-  function fallback(){var ta=document.createElement("textarea");ta.value=url;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();done()}};}
+/* Skill ZIP download: sirf tab dikhta hai jab admin ne is prompt
+   ke liye zip link add kiya ho (anchor hi tabhi banta hai), aur
+   sirf unlocked prompt par. Download fetch/blob se BILKUL nahi
+   hota — Archive.org / Google Drive host CORS se fetch rok dete
+   the, isliye click par error aa jata tha. Ab #skillDlBtn ek
+   asli direct-download anchor hai: click par browser khud native
+   download karta hai, aur app WebView wahi navigation intercept
+   karke detailPrompt.skillZip wali file download karta hai.
+   Isliye id (#skillDlBtn) aur detailPrompt.skillZip dono naam
+   aise hi rakhe hain. Auto-generated .md file nahi banti. */
 function downloadSkillFile(btn){
+ /* Anchor ka apna click hi download shuru karta hai (bind() me
+    sirf href fresh karke toast dikhate hain, preventDefault
+    nahi karte). Ye function sirf tab ke liye hai jab download
+    code se shuru karna pade — woh bhi direct anchor navigation
+    se hi hota hai, fetch/blob se kabhi nahi. */
  var p=detailPrompt;
- var raw=p&&p.skillZip?String(p.skillZip).trim():"";
- if(!raw){toast("Skill ZIP file not available");return}
- if(btn.disabled)return;
- var url=refFetchUrl(raw);
- var filename=skillZipFilename(p,raw);
- var oldLabel=btn.innerHTML;
- btn.disabled=true;
- var lbl=btn.querySelector(".skilldl-label");
- if(lbl)lbl.textContent="Downloading ZIP...";
- function done(){btn.disabled=false;btn.innerHTML=oldLabel}
- fetch(url,{mode:"cors",credentials:"omit",cache:"force-cache"})
- .then(function(r){
-  if(!r.ok)throw new Error("http "+r.status);
-  return r.blob();})
- .then(function(blob){
-  if(!blob||!blob.size)throw new Error("empty");
-  var out=blob.type==="application/zip"?blob:new Blob([blob],{type:"application/zip"});
-  done();
-  saveBlobInApp(out,filename,{title:filename});})
- .catch(function(){
-  done();
-  openZipFallbackSheet(raw,filename,btn);});
+ var url=directDownloadUrl(p&&p.skillZip);
+ if(!url){toast("Skill ZIP file not available");return false}
+ var a=document.createElement("a");
+ a.href=url;
+ a.download=skillZipFilename(p,p.skillZip);
+ document.body.appendChild(a);a.click();a.remove();
+ toast("⬇ Downloading — check your Downloads / Files");
+ return true;
 }
 /* Popup sirf locked premium detail page ke "Use Coupon Code" button
    par khulta hai (card ka "Join to Unlock" seedha detail page kholta
@@ -3119,7 +3132,18 @@ function bind(){
  if(sbl){var lp=null;DB.prompts.forEach(function(x){if(x.id===sbl.getAttribute("data-sbload"))lp=x});
   if(lp)sbFetchPremium(lp).then(function(t){sbl.textContent=t})
    .catch(function(e){sbl.textContent="Premium skill file could not load. Check your member login and reopen the page. ("+e.message+")"});}
- var sdb=$("skillDlBtn");if(sdb)sdb.onclick=function(){downloadSkillFile(sdb)};
+ /* Skill ZIP anchor: click par href detailPrompt.skillZip se
+    fresh kar do (link baad me load/update hua ho to bhi sahi
+    file jaye), phir anchor ki apni direct-download navigation
+    hone do — preventDefault BILKUL nahi, warna browser/app ka
+    native download aur WebView intercept dono ruk jayenge.
+    Fetch/blob yahan hai hi nahi, isliye CORS error nahi aata. */
+ var sdb=$("skillDlBtn");if(sdb)sdb.onclick=function(e){
+  var url=directDownloadUrl(detailPrompt&&detailPrompt.skillZip);
+  if(!url){e.preventDefault();toast("Skill ZIP file not available");return}
+  sdb.href=url;
+  sdb.setAttribute("download",skillZipFilename(detailPrompt,detailPrompt.skillZip));
+  toast("⬇ Downloading — check your Downloads / Files");};
  var cb=$("copyBtn");if(cb)cb.onclick=function(){
    var txt=$("promptText").textContent;
    function done(){cb.textContent="✅ Copied!";toast("📋 Prompt copied — now make your video!");setTimeout(function(){cb.textContent="📋 Copy Prompt"},2200)}
