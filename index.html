@@ -1881,7 +1881,7 @@ function browseHTML(){
    aur koi reference image na ho to andar koi image section hi nahi banta.
    Download ke liye URL button ke attribute me nahi rakhte (badi data-URI
    image attribute me kat/escape ho sakti hai) — index se yahan se lete hain. */
-var detailRefImages=[];
+function refParts(u){var s=String(u||"").trim(),i=s.indexOf("|");if(i<0)return{preview:s,download:s};var p=s.slice(0,i).trim(),d=s.slice(i+1).trim();return{preview:p||d,download:d||p};}var detailRefImages=[];
 function refImagesHTML(p,locked){
  var imgs=(p.refImages||[]).filter(function(u){return typeof u==="string"&&u.trim()});
  /* Locked premium par download ke liye images list hi nahi rakhte */
@@ -1915,8 +1915,8 @@ function refImagesHTML(p,locked){
  return '<div class="refgrid'+(imgs.length===1?" single":"")+'">'+imgs.map(function(u,i){
   var base=slugify(p.title)+"-reference-"+(i+1);
   var label="⬇ Download"+(imgs.length>1?" "+(i+1):" Image");
-  var btn=/^https?:\/\//i.test(u)?'<a class="pillbtn green dlbtn" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="'+esc(directDownloadUrl(u))+'" download="'+esc(base)+'.'+imgExt("",u)+'" data-dlidx="'+i+'" data-dlname="'+esc(base)+'" aria-label="Download reference image '+(i+1)+'">'+label+'</a>':'<button type="button" class="pillbtn green dlbtn" data-dlidx="'+i+'" data-dlname="'+esc(base)+'" aria-label="Download reference image '+(i+1)+'">'+label+'</button>';
-  return '<figure class="reffig"><img class="refimg" src="'+esc(u)+'" alt="'+esc(p.title)+' reference image '+(i+1)+'" loading="lazy" decoding="async">'+btn+'</figure>';
+  var parts=refParts(u);var btn=/^https?:\/\//i.test(parts.download)?'<a class="pillbtn green dlbtn" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="'+esc(directDownloadUrl(parts.download))+'" download="'+esc(base)+'.'+imgExt("",parts.download)+'" data-dlidx="'+i+'" data-dlname="'+esc(base)+'" aria-label="Download reference image '+(i+1)+'">'+label+'</a>':'<button type="button" class="pillbtn green dlbtn" data-dlidx="'+i+'" data-dlname="'+esc(base)+'" aria-label="Download reference image '+(i+1)+'">'+label+'</button>';
+  return '<figure class="reffig"><img class="refimg" src="'+esc(parts.preview)+'" alt="'+esc(p.title)+' reference image '+(i+1)+'" loading="lazy" decoding="async">'+btn+'</figure>';
  }).join("")+'</div><p class="hint" style="text-align:center;margin-top:12px">Use these reference images with the skill file for the best result.</p>';
 }
 /* Download Skill File button ke liye current detail prompt yahan
@@ -2691,7 +2691,7 @@ function promptForm(p){
     hint.innerHTML="⚠️ <b>skill_zip_url</b> column abhi Supabase me nahi hai (free prompt ke liye <b>prompts</b> table, premium ke liye <b>premium_bodies</b> table) — zip link tab tak save nahi hoga. Pehle Supabase SQL Editor me ye chalao: <b>alter table prompts add column if not exists skill_zip_url text; alter table premium_bodies add column if not exists skill_zip_url text;</b> Phir yahan link paste karke Save dabao. Tab tak prompt page par sirf Copy dikhega, download button nahi.";});}
  function addRefRow(v){
   var row=document.createElement("div");row.className="refrow";
-  row.innerHTML='<input class="inp refImgInput" type="url" placeholder="https://... reference image URL" value="'+esc(v||"")+'">'+
+  var parts=refParts(v);row.style.flexWrap="wrap";row.innerHTML='<label class="fl" style="flex:1 1 100%;margin-top:4px">Preview Image Link</label><input class="inp refPreviewInput" type="url" placeholder="https://... preview image link" value="'+esc(v?parts.preview:"")+'"><label class="fl" style="flex:1 1 100%">Download Link (direct download — empty = preview link)</label><input class="inp refDownloadInput" type="url" placeholder="https://... direct download link" value="'+esc(v&&parts.download!==parts.preview?parts.download:"")+'">'+
    '<button class="smallbtn danger" type="button" aria-label="Remove image">✕</button>';
   row.querySelector("button").onclick=function(){row.remove()};
   $("refRows").appendChild(row);}
@@ -2728,7 +2728,7 @@ function promptForm(p){
   var zipUrl=$("fSkillZip").value.trim();
   if(zipUrl&&!/^https?:\/\/[^\s]+$/i.test(zipUrl)){er0.textContent="Skill ZIP File Link me sahi direct .zip link daalo (https://... se shuru) — ya field khaali chhod do, phir sirf Copy dikhega.";er0.style.display="block";$("fSkillZip").focus();return}
   var data={title:t,category:$("fCat").value,type:$("fType").value,
-   cover:$("fCover").value.trim(),refImages:Array.prototype.map.call(document.querySelectorAll('.refImgInput'),function(x){return x.value.trim()}).filter(Boolean),video:$("fVideo").value.trim(),skillZip:zipUrl,desc:$("fDesc").value.trim(),prompt:pr,
+   cover:$("fCover").value.trim(),refImages:Array.prototype.map.call(document.querySelectorAll('#refRows .refrow'),function(r){var p=r.querySelector('.refPreviewInput'),d=r.querySelector('.refDownloadInput');var pv=p?p.value.trim():"",dv=d?d.value.trim():"";if(!pv&&!dv)return "";if(!dv||dv===pv)return pv;return (pv||dv)+"|"+dv;}).filter(Boolean),video:$("fVideo").value.trim(),skillZip:zipUrl,desc:$("fDesc").value.trim(),prompt:pr,
    updated:new Date().toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})};
   /* Coupon sirf Premium prompt ke liye hai — Free select hai to
      section hidden rehta hai aur coupon fields bilkul ignore hote
@@ -3030,7 +3030,7 @@ function downloadRefImage(b){
  if(b.disabled)return;
  var raw=detailRefImages[parseInt(b.getAttribute("data-dlidx"),10)];
  if(!raw){toast("Image not available");return}
- var url=refFetchUrl(raw);
+ var url=refFetchUrl(refParts(raw).download);
  var name=(b.getAttribute("data-dlname")||"reference-image").replace(/[^a-z0-9-_]+/gi,"-");
  var oldLabel=b.textContent;
  b.disabled=true;b.textContent="⏳ Downloading...";
