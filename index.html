@@ -635,6 +635,16 @@ html.modal-open,body.modal-open{overflow:hidden;overscroll-behavior:none}
 .storeapp-dl{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:14px;padding:16px 20px;border-radius:999px;background:#000;color:#fff;font-weight:800;font-size:16px;text-decoration:none;border:2px solid #000}
 .storeapp-dl:hover{opacity:.88}
 @media(max-width:560px){.storeapp-shots img{height:240px}.storeapp-icon{width:60px;height:60px}}
+
+/* nav fix: long app links + Join Community sab dikhen, logo overlap na ho */
+.navlinks{gap:11px;font-size:10.5px;letter-spacing:.03em}
+.logo{font-size:clamp(19px,2.1vw,26px)}
+.navside.right{gap:8px}
+.navjoin{display:none;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;padding:10px 2px;opacity:.92}
+.navjoin:hover{color:var(--purple)}
+.cta{font-size:11.5px;padding:11px 15px}
+@media(min-width:1150px){.navjoin{display:inline-block}}
+@media(max-width:719px){.logo{font-size:clamp(17px,5vw,22px)}}
 </style>
 </head>
 <body>
@@ -644,11 +654,12 @@ html.modal-open,body.modal-open{overflow:hidden;overscroll-behavior:none}
       <button class="iconbtn burger" id="burger" aria-label="Open menu">☰</button>
       <div class="navlinks">
         <a href="#/">Home</a><a href="https://archive.org/download/mraarif-prompts-app-v28/MrAarifPrompts-v2.8.apk" download>Download MrAarif Prompts App</a><a href="https://archive.org/download/mraarif-store-7-9-1/app-release_0_g0vy.apk" download>MrAarif Store App</a>
-        <a class="joinLink" href="#/join">Join Community</a><span class="adminSlot" data-label="Admin" style="display:contents"></span>
+        <span class="adminSlot" data-label="Admin" style="display:contents"></span>
       </div>
     </div>
     <a class="logo" href="#/" aria-label="MrAarif Prompts home"><b id="logoA">MrAarif</b> <span id="logoB">PROMPTS</span></a>
     <div class="navside right">
+      <a class="joinLink navjoin" href="#/join">Join Community</a>
       <a class="cta" id="ctaBtn" href="#/join">Get Started</a>
       <a class="accountbtn" id="accountBtn" href="#/join" aria-label="Sign up or log in" title="Sign Up / Login"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3.6 3.9-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg></a>
     </div>
@@ -1666,14 +1677,14 @@ function cover(p,play,opt){
 }
 
 var APPS=[
- {id:"prompts",name:"MrAarif Prompts App",desc:"Free & premium AI video prompts and skill files — copy, download and make viral videos from the app.",version:"2.5",size:"62 KB",dl:"https://archive.org/download/mraarif-prompts-app-v28/MrAarifPrompts-v2.8.apk",icon:"https://archive.org/download/mraarif-apps-screenshots/MrAarif-Prompts-1.jpg",shots:[1,2,3,4].map(function(n){return "https://archive.org/download/mraarif-apps-screenshots/MrAarif-Prompts-"+n+".jpg"})},
+ {id:"prompts",name:"MrAarif Prompts App",desc:"Free & premium AI video prompts and skill files — copy, download and make viral videos from the app.",version:"2.8",size:"73 KB",dl:"https://archive.org/download/mraarif-prompts-app-v28/MrAarifPrompts-v2.8.apk",icon:"https://archive.org/download/mraarif-apps-screenshots/MrAarif-Prompts-1.jpg",shots:[1,2,3,4].map(function(n){return "https://archive.org/download/mraarif-apps-screenshots/MrAarif-Prompts-"+n+".jpg"})},
  {id:"store",name:"MrAarif Store App",desc:"All courses, apps, software, prompts & skill files in one app. Install free and start learning.",version:"7.9.1",size:"21 MB",dl:"https://archive.org/download/mraarif-store-7-9-1/app-release_0_g0vy.apk",icon:"https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi_-7RUKjcEplCpIoA9xcL5QEwEZSZDpxMYzBsH0mNMGU8KyFLzIf7A0_J4Shs2vPzViKYPmz9Kd5CttYu2RvjxJhjmh8aV6a2IgWhcNPaaT_07W78vl9eC7PZFPuDLMuCN66G8_Zv3w6zI-FnCz0Q0R-bcziWkLE9dokjrlyN35qc0hXKVDbbV1o8aM9I/s1600/1000684387.jpg",shots:["https://blogger.googleusercontent.com/img/a/AVvXsEg2xFYJV6FeVBRUBPpYOOp8tS_v9SDIU8zxFiyNXKDT2ngPXlqItz2w5X8FaJuAVq5b8WG47Jc7RfjjB1OrM_o-njw6s_Cmudi2rELpPuVqko_ICsdHuGup0jb6cr7di92QtF329kN8nPq9jSYtt2C40Sjq9_l14EPBk4b49Eji5HsSlhdNgngUJgYudXc", "https://blogger.googleusercontent.com/img/a/AVvXsEgNa_nLALcZDwB1HG60ym6QQQ-RAldM90xMDKibWYKtTN2BYCXDGGEID5_foHXUnLqF9t2LRu7PCE_VdxTAnSWTJe5cnf-HV3D9zxPVLVBOJ2511TTggsbVvYapdp7H2UujzEDS5SJjMdJGZ6FdyKBNr35UoHUKTWfLbQ13gjcDxfdOZILv3be-Gobrtoc", "https://blogger.googleusercontent.com/img/a/AVvXsEjmi-HFc8EtyzdZpqMTcsiQ9ZIyq0xySbPUM-PvlAaIMm93k-7XPB4sYBB70iIb1xPum49hewnq-tgrCECjQ9eWecPEr7En1D7oWqVSvZXY1tUJHZBMTXKqPAKHXyGF5eWTmsz1X_pcT-4SOvdABmnKxWf37mc20ClIpzO82tXZEtq8hEHqQyrt8r_WFqw", "https://blogger.googleusercontent.com/img/a/AVvXsEjxFt9Zdi-cRy-jDOD4d_7MV9JZGZ64PfdPkl4tZFFLARtCgPj0vhJ0XcdZxF9rfyTt5sNrkV6QIuiFOunQub2rd-HOAcKWE1M8YyrRcW7_3vIJ2NItHG0YSvBBdhB3auso7dg-8NaR5QPonXNYuQBiPVuDSC1NbR03VVl18X37IVoRDUzVmaDumKXbW-M", "https://blogger.googleusercontent.com/img/a/AVvXsEjDRNXae2sp2x8WTDaOpxHKyWEQnSuwhZDMxgwlpiaorLa6FqA_tdjOTMRqcreLNM9nw1vhuYAYwhhyIaz1EJdTSh808Yl573XSv2sc-Cf559rDfVT34yy7tSCbgl2ulmtIqJFP50IHI4BqGbyyUqShIpkGogF9Oe8RV6trAzhwkgv1Sh5vfQhSjH9S_dk", "https://blogger.googleusercontent.com/img/a/AVvXsEitw0T72SSmohP8ep5GBRa6C3lZDm3D_d-_qL5-zyrDl7SnsxX-plpgTgR90kGpKi3lumXoWFIrC523KTjUDWP5f-NNOHeKwRgfdMh4qB2CVvLf8bIjtTKVanO9AIuHx2BKP9xJv7xcsdzHBh1MAO9YS4_4X5F6yqVQdCIiMgIKI0PtCQ-iuEW21sjtTRY"]}
 ];
 function appCardHTML(a){
  return '<article class="card"><a href="#/app/'+a.id+'" aria-label="'+esc(a.name)+'"><div class="cov"><img src="'+esc(a.shots[0])+'" alt="'+esc(a.name)+' screenshot" loading="lazy" style="object-fit:cover;width:100%;height:100%"><span class="badge free">Free</span></div></a><div class="cardbody">'+
  '<div class="cardtop"><span class="catpill">App</span><span class="status free">● Free</span></div>'+
  '<h3><a href="#/app/'+a.id+'" style="color:inherit;text-decoration:none">'+esc(a.name)+'</a></h3>'+
- '<p class="desc">'+esc(a.desc)+'</p>'+
+ '<p class="desc">'+esc(a.desc)+'</p><p class="desc" style="font-weight:700">Android v'+esc(a.version)+' &middot; '+esc(a.size)+' &middot; Free</p>'+
  '<a class="fullbtn green" href="'+esc(a.dl)+'" download style="display:flex;align-items:center;justify-content:center;text-decoration:none">⬇ Download</a>'+
  '</div></article>';
 }
