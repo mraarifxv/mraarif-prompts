@@ -1686,7 +1686,7 @@ function appCardHTML(a){
  '<div class="cardtop"><span class="catpill">App</span><span class="status free">● Free</span></div>'+
  '<h3><a href="#/app/'+a.id+'" style="color:inherit;text-decoration:none">'+esc(a.name)+'</a></h3>'+
  '<p class="desc">'+esc(a.desc)+'</p><p class="desc" style="font-weight:700">Android v'+esc(a.version)+' &middot; '+esc(a.size)+' &middot; Free</p>'+
- '<a class="fullbtn green" href="'+esc(a.dl)+'" download style="display:flex;align-items:center;justify-content:center;text-decoration:none">⬇ Download</a>'+
+ '<a class="fullbtn green" href="'+esc(a.dl)+'" download style="display:flex;align-items:center;justify-content:center;text-decoration:none">⬇ Download App</a>'+
  '</div></article>';
 }
 function appsSectionHTML(){
@@ -1695,7 +1695,7 @@ function appsSectionHTML(){
 function appDetailHTML(a){
  return '<div class="wrap"><section class="storeapp"><div class="storeapp-top"><img class="storeapp-icon" src="'+esc(a.icon)+'" alt="'+esc(a.name)+' icon"><div><h2>'+esc(a.name)+'</h2><p>'+esc(a.desc)+'</p><div class="storeapp-meta">Android App &middot; Version '+esc(a.version)+' &middot; '+esc(a.size)+' &middot; Free</div></div></div>'+
  '<div class="storeapp-shots">'+a.shots.map(function(u,i){return '<img loading="lazy" src="'+esc(u)+'" alt="'+esc(a.name)+' screenshot '+(i+1)+'">'}).join("")+'</div>'+
- '<a class="storeapp-dl" href="'+esc(a.dl)+'" download>⬇ Download '+esc(a.name)+'</a></section></div>';
+ '<a class="storeapp-dl" href="'+esc(a.dl)+'" download>⬇ Download App</a></section></div>';
 }
 
 function cardHTML(p){
