@@ -643,7 +643,7 @@ html.modal-open,body.modal-open{overflow:hidden;overscroll-behavior:none}
     <div class="navside left">
       <button class="iconbtn burger" id="burger" aria-label="Open menu">☰</button>
       <div class="navlinks">
-        <a href="#/">Home</a><a href="#/prompts">All Prompts</a><a href="#/prompts?cat=Tools%20%26%20AI">Tools &amp; AI</a>
+        <a href="#/">Home</a><a href="https://archive.org/download/mraarif-prompts-app-v28/MrAarifPrompts-v2.8.apk" download>Download MrAarif Prompts App</a><a href="https://archive.org/download/mraarif-store-7-9-1/app-release_0_g0vy.apk" download>MrAarif Store App</a>
         <a class="joinLink" href="#/join">Join Community</a><span class="adminSlot" data-label="Admin" style="display:contents"></span>
       </div>
     </div>
@@ -654,7 +654,7 @@ html.modal-open,body.modal-open{overflow:hidden;overscroll-behavior:none}
     </div>
   </nav>
   <div class="menu" id="menu">
-    <a href="#/">Home</a><a href="#/prompts">All Prompts</a><a href="#/prompts?type=free">Free Prompts</a>
+    <a href="#/">Home</a><a href="https://archive.org/download/mraarif-prompts-app-v28/MrAarifPrompts-v2.8.apk" download>Download MrAarif Prompts App</a><a href="https://archive.org/download/mraarif-store-7-9-1/app-release_0_g0vy.apk" download>MrAarif Store App</a><a href="#/prompts?type=free">Free Prompts</a>
     <a href="#/prompts?type=premium">Premium Prompts</a><a class="joinLink" href="#/join">Join Community</a>
     <span class="adminSlot" data-label="Admin Panel"></span><span class="accountSlot" style="display:contents"></span><a class="joinLink" href="#/join">Get Started →</a>
   </div>
@@ -1664,6 +1664,28 @@ function cover(p,play,opt){
  var img=p.cover?'<img src="'+esc(p.cover)+'" alt="'+esc(p.title)+' — thumbnail" loading="lazy" decoding="async"'+(opt==="meet"?' style="object-fit:contain;background:#000"':"")+' onerror="this.remove()">':"";
  return '<div class="cov"'+(opt==="noopen"?"":' data-open="'+p.id+'"')+' role="img" aria-label="'+esc(p.title)+' thumbnail">'+coverSVG(p,opt==="meet")+img+badge+"</div>";
 }
+
+var APPS=[
+ {id:"prompts",name:"MrAarif Prompts App",desc:"Free & premium AI video prompts and skill files — copy, download and make viral videos from the app.",version:"2.5",size:"62 KB",dl:"https://archive.org/download/mraarif-prompts-app-v28/MrAarifPrompts-v2.8.apk",icon:"https://archive.org/download/mraarif-apps-screenshots/MrAarif-Prompts-1.jpg",shots:[1,2,3,4].map(function(n){return "https://archive.org/download/mraarif-apps-screenshots/MrAarif-Prompts-"+n+".jpg"})},
+ {id:"store",name:"MrAarif Store App",desc:"All courses, apps, software, prompts & skill files in one app. Install free and start learning.",version:"7.9.1",size:"21 MB",dl:"https://archive.org/download/mraarif-store-7-9-1/app-release_0_g0vy.apk",icon:"https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi_-7RUKjcEplCpIoA9xcL5QEwEZSZDpxMYzBsH0mNMGU8KyFLzIf7A0_J4Shs2vPzViKYPmz9Kd5CttYu2RvjxJhjmh8aV6a2IgWhcNPaaT_07W78vl9eC7PZFPuDLMuCN66G8_Zv3w6zI-FnCz0Q0R-bcziWkLE9dokjrlyN35qc0hXKVDbbV1o8aM9I/s1600/1000684387.jpg",shots:["https://blogger.googleusercontent.com/img/a/AVvXsEg2xFYJV6FeVBRUBPpYOOp8tS_v9SDIU8zxFiyNXKDT2ngPXlqItz2w5X8FaJuAVq5b8WG47Jc7RfjjB1OrM_o-njw6s_Cmudi2rELpPuVqko_ICsdHuGup0jb6cr7di92QtF329kN8nPq9jSYtt2C40Sjq9_l14EPBk4b49Eji5HsSlhdNgngUJgYudXc", "https://blogger.googleusercontent.com/img/a/AVvXsEgNa_nLALcZDwB1HG60ym6QQQ-RAldM90xMDKibWYKtTN2BYCXDGGEID5_foHXUnLqF9t2LRu7PCE_VdxTAnSWTJe5cnf-HV3D9zxPVLVBOJ2511TTggsbVvYapdp7H2UujzEDS5SJjMdJGZ6FdyKBNr35UoHUKTWfLbQ13gjcDxfdOZILv3be-Gobrtoc", "https://blogger.googleusercontent.com/img/a/AVvXsEjmi-HFc8EtyzdZpqMTcsiQ9ZIyq0xySbPUM-PvlAaIMm93k-7XPB4sYBB70iIb1xPum49hewnq-tgrCECjQ9eWecPEr7En1D7oWqVSvZXY1tUJHZBMTXKqPAKHXyGF5eWTmsz1X_pcT-4SOvdABmnKxWf37mc20ClIpzO82tXZEtq8hEHqQyrt8r_WFqw", "https://blogger.googleusercontent.com/img/a/AVvXsEjxFt9Zdi-cRy-jDOD4d_7MV9JZGZ64PfdPkl4tZFFLARtCgPj0vhJ0XcdZxF9rfyTt5sNrkV6QIuiFOunQub2rd-HOAcKWE1M8YyrRcW7_3vIJ2NItHG0YSvBBdhB3auso7dg-8NaR5QPonXNYuQBiPVuDSC1NbR03VVl18X37IVoRDUzVmaDumKXbW-M", "https://blogger.googleusercontent.com/img/a/AVvXsEjDRNXae2sp2x8WTDaOpxHKyWEQnSuwhZDMxgwlpiaorLa6FqA_tdjOTMRqcreLNM9nw1vhuYAYwhhyIaz1EJdTSh808Yl573XSv2sc-Cf559rDfVT34yy7tSCbgl2ulmtIqJFP50IHI4BqGbyyUqShIpkGogF9Oe8RV6trAzhwkgv1Sh5vfQhSjH9S_dk", "https://blogger.googleusercontent.com/img/a/AVvXsEitw0T72SSmohP8ep5GBRa6C3lZDm3D_d-_qL5-zyrDl7SnsxX-plpgTgR90kGpKi3lumXoWFIrC523KTjUDWP5f-NNOHeKwRgfdMh4qB2CVvLf8bIjtTKVanO9AIuHx2BKP9xJv7xcsdzHBh1MAO9YS4_4X5F6yqVQdCIiMgIKI0PtCQ-iuEW21sjtTRY"]}
+];
+function appCardHTML(a){
+ return '<article class="card"><a href="#/app/'+a.id+'" aria-label="'+esc(a.name)+'"><div class="cov"><img src="'+esc(a.shots[0])+'" alt="'+esc(a.name)+' screenshot" loading="lazy" style="object-fit:cover;width:100%;height:100%"><span class="badge free">Free</span></div></a><div class="cardbody">'+
+ '<div class="cardtop"><span class="catpill">App</span><span class="status free">● Free</span></div>'+
+ '<h3><a href="#/app/'+a.id+'" style="color:inherit;text-decoration:none">'+esc(a.name)+'</a></h3>'+
+ '<p class="desc">'+esc(a.desc)+'</p>'+
+ '<a class="fullbtn green" href="'+esc(a.dl)+'" download style="display:flex;align-items:center;justify-content:center;text-decoration:none">⬇ Download</a>'+
+ '</div></article>';
+}
+function appsSectionHTML(){
+ return '<section class="block band"><div class="wrap"><div class="sec-head"><h2>Download <span>Apps</span></h2><p>Both apps are free for everyone — tap Download and install</p></div><div class="grid">'+APPS.map(appCardHTML).join("")+'</div></div></section>';
+}
+function appDetailHTML(a){
+ return '<div class="wrap"><section class="storeapp"><div class="storeapp-top"><img class="storeapp-icon" src="'+esc(a.icon)+'" alt="'+esc(a.name)+' icon"><div><h2>'+esc(a.name)+'</h2><p>'+esc(a.desc)+'</p><div class="storeapp-meta">Android App &middot; Version '+esc(a.version)+' &middot; '+esc(a.size)+' &middot; Free</div></div></div>'+
+ '<div class="storeapp-shots">'+a.shots.map(function(u,i){return '<img loading="lazy" src="'+esc(u)+'" alt="'+esc(a.name)+' screenshot '+(i+1)+'">'}).join("")+'</div>'+
+ '<a class="storeapp-dl" href="'+esc(a.dl)+'" download>⬇ Download '+esc(a.name)+'</a></section></div>';
+}
+
 function cardHTML(p){
  var free=p.type==="free", unlocked=!free&&isUnlocked(p);
  return '<article class="card" data-open-card="'+p.id+'">'+cover(p,true)+'<div class="cardbody">'+
@@ -1781,10 +1803,12 @@ function catChipsHTML(home){
  var allOn=!searching&&(home?sel==="all":state.type==="all"&&state.cat==="all");
  var freeOn=!searching&&(home?sel==="free":state.type==="free");
  var recentOn=!searching&&(home?sel==="recent":state.type==="recent");
+ var appOn=!searching&&(home?sel==="app":state.type==="app");
  var dh=home?' data-home="1"':"";
  return '<button class="chip '+(allOn?"on":"")+'" data-cat="all"'+dh+' aria-pressed="'+allOn+'">All <small>'+DB.prompts.length+"</small></button>"+
   '<button class="chip freechip '+(freeOn?"on":"")+'" data-type="free"'+dh+' aria-pressed="'+freeOn+'">🟢 Free <small>'+nf+"</small></button>"+
   '<button class="chip recentchip '+(recentOn?"on":"")+'" data-type="recent"'+dh+' aria-pressed="'+recentOn+'">🕐 Recent</button>'+
+  '<button class="chip '+(appOn?"on":"")+'" data-type="app"'+dh+' aria-pressed="'+appOn+'">📱 App <small>2</small></button>'+
   DB.categories.map(function(c){var n=DB.prompts.filter(function(p){return p.category===c.name}).length;
    var on=!searching&&(home?sel===c.name:state.type==="all"&&state.cat===c.name);
    return '<button class="chip '+(on?"on":"")+'" data-cat="'+esc(c.name)+'"'+dh+' aria-pressed="'+on+'">'+esc(c.name)+" <small>"+n+"</small></button>"}).join("");
@@ -1818,6 +1842,7 @@ function homeHTML(){
    '<div class="empty"><h3 style="margin-bottom:8px">No prompts found for “'+esc(state.homeQ.trim())+'” 😕</h3>'+
    '<p>Check the spelling, or try a shorter word from the title.</p>'+
    '<button type="button" class="pillbtn" data-clear-search="home" style="margin-top:18px">Clear Search</button></div>');
+ }else if(sel==="app"){sec=appsSectionHTML();
  }else if(sel==="all"){
   sec=promptSectionHTML('Free <span>Prompts</span>',"Copy without logging in and make your video today",
     all.filter(function(p){return p.type==="free"}),state.homeFreeShown,"moreHomeFree","Load More Free Prompts →")+
@@ -1859,6 +1884,7 @@ function filtered(){
  return list;
 }
 function browseHTML(){
+ if(state.type==="app"){return '<div class="wrap"><div class="pagehead"><h1>Download <span>Apps</span></h1><p>Both apps free for everyone</p></div><div class="chips" role="group" aria-label="Category filter">'+catChipsHTML()+"</div></div>"+appsSectionHTML();}
  var list=filtered();
  var isRecent=state.type==="recent";
  /* All par (koi search/category/type filter nahi) pehle jaisa Free
@@ -2875,12 +2901,17 @@ function render(keepY){
     /* strip me ek hi chip select hota hai — type link aaye to category
        reset, category link aaye to type reset */
     var qt=qs.get("type");
-    state.type=(qt==="free"||qt==="premium"||qt==="recent")?qt:"all";
+    state.type=(qt==="free"||qt==="premium"||qt==="recent"||qt==="app")?qt:"all";
     state.sort="new"; /* Free/Premium/Recent link par latest pehle */
     state.cat=qs.get("cat")||"all";}
 
    if(qs.get("q"))state.q=qs.get("q");
    app.innerHTML=browseHTML();document.title="All Prompts — "+S().siteName;
+ }
+ else if(route.indexOf("app/")===0){
+   var aid=decodeURIComponent(route.slice(4));var ap=null;APPS.forEach(function(x){if(x.id===aid)ap=x});
+   if(ap){app.innerHTML=appDetailHTML(ap);document.title=ap.name+" — "+S().siteName}
+   else{app.innerHTML=appsSectionHTML()}
  }
  else if(route.indexOf("prompt/")===0){
    var id=decodeURIComponent(route.slice(7));
