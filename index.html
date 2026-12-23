@@ -622,6 +622,19 @@ html.modal-open,body.modal-open{overflow:hidden;overscroll-behavior:none}
 .mequick{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}
 .mequick .smallbtn{flex:1;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card,.chip,.cov .play,.cov>img,.cov>svg{transition:none}.card:hover,.card:focus-within,.card:active,.chip:active{transform:none}}
+
+/* ---------- MrAarif Store app download ---------- */
+.storeapp{margin:18px auto 4px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:var(--shadow)}
+.storeapp-top{display:flex;gap:14px;align-items:center}
+.storeapp-icon{width:72px;height:72px;border-radius:18px;object-fit:cover;flex:0 0 auto;border:1px solid var(--line)}
+.storeapp h2{font-size:clamp(20px,4.5vw,28px);line-height:1.15;margin:0}
+.storeapp p{margin:6px 0 0;opacity:.82;font-size:14px;line-height:1.45}
+.storeapp-meta{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;opacity:.65;margin-top:8px}
+.storeapp-shots{display:flex;gap:10px;overflow-x:auto;padding:16px 2px 6px;scroll-snap-type:x mandatory}
+.storeapp-shots img{height:300px;width:auto;border-radius:16px;border:1px solid var(--line);scroll-snap-align:start;flex:0 0 auto}
+.storeapp-dl{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:14px;padding:16px 20px;border-radius:999px;background:#000;color:#fff;font-weight:800;font-size:16px;text-decoration:none;border:2px solid #000}
+.storeapp-dl:hover{opacity:.88}
+@media(max-width:560px){.storeapp-shots img{height:240px}.storeapp-icon{width:60px;height:60px}}
 </style>
 </head>
 <body>
@@ -653,6 +666,7 @@ html.modal-open,body.modal-open{overflow:hidden;overscroll-behavior:none}
 <div class="modalbg" id="modalbg"><div class="modal" id="modal"></div></div>
 <script>
 "use strict";
+var STORE_APP_SECTION="<section class=\"wrap\"><div class=\"storeapp\">\n<div class=\"storeapp-top\"><img class=\"storeapp-icon\" src=\"https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi_-7RUKjcEplCpIoA9xcL5QEwEZSZDpxMYzBsH0mNMGU8KyFLzIf7A0_J4Shs2vPzViKYPmz9Kd5CttYu2RvjxJhjmh8aV6a2IgWhcNPaaT_07W78vl9eC7PZFPuDLMuCN66G8_Zv3w6zI-FnCz0Q0R-bcziWkLE9dokjrlyN35qc0hXKVDbbV1o8aM9I/s1600/1000684387.jpg\" alt=\"MrAarif Store app icon\">\n<div><h2>Download MrAarif Store App</h2><p>All courses, apps, software, prompts &amp; skill files in one app. Install free and start learning.</p>\n<div class=\"storeapp-meta\">Android App &middot; Version 7.9.1 &middot; 21 MB &middot; Free</div></div></div>\n<div class=\"storeapp-shots\"><img loading=\"lazy\" src=\"https://blogger.googleusercontent.com/img/a/AVvXsEg2xFYJV6FeVBRUBPpYOOp8tS_v9SDIU8zxFiyNXKDT2ngPXlqItz2w5X8FaJuAVq5b8WG47Jc7RfjjB1OrM_o-njw6s_Cmudi2rELpPuVqko_ICsdHuGup0jb6cr7di92QtF329kN8nPq9jSYtt2C40Sjq9_l14EPBk4b49Eji5HsSlhdNgngUJgYudXc\" alt=\"MrAarif Store app screenshot 1\"><img loading=\"lazy\" src=\"https://blogger.googleusercontent.com/img/a/AVvXsEgNa_nLALcZDwB1HG60ym6QQQ-RAldM90xMDKibWYKtTN2BYCXDGGEID5_foHXUnLqF9t2LRu7PCE_VdxTAnSWTJe5cnf-HV3D9zxPVLVBOJ2511TTggsbVvYapdp7H2UujzEDS5SJjMdJGZ6FdyKBNr35UoHUKTWfLbQ13gjcDxfdOZILv3be-Gobrtoc\" alt=\"MrAarif Store app screenshot 2\"><img loading=\"lazy\" src=\"https://blogger.googleusercontent.com/img/a/AVvXsEjmi-HFc8EtyzdZpqMTcsiQ9ZIyq0xySbPUM-PvlAaIMm93k-7XPB4sYBB70iIb1xPum49hewnq-tgrCECjQ9eWecPEr7En1D7oWqVSvZXY1tUJHZBMTXKqPAKHXyGF5eWTmsz1X_pcT-4SOvdABmnKxWf37mc20ClIpzO82tXZEtq8hEHqQyrt8r_WFqw\" alt=\"MrAarif Store app screenshot 3\"><img loading=\"lazy\" src=\"https://blogger.googleusercontent.com/img/a/AVvXsEjxFt9Zdi-cRy-jDOD4d_7MV9JZGZ64PfdPkl4tZFFLARtCgPj0vhJ0XcdZxF9rfyTt5sNrkV6QIuiFOunQub2rd-HOAcKWE1M8YyrRcW7_3vIJ2NItHG0YSvBBdhB3auso7dg-8NaR5QPonXNYuQBiPVuDSC1NbR03VVl18X37IVoRDUzVmaDumKXbW-M\" alt=\"MrAarif Store app screenshot 4\"><img loading=\"lazy\" src=\"https://blogger.googleusercontent.com/img/a/AVvXsEjDRNXae2sp2x8WTDaOpxHKyWEQnSuwhZDMxgwlpiaorLa6FqA_tdjOTMRqcreLNM9nw1vhuYAYwhhyIaz1EJdTSh808Yl573XSv2sc-Cf559rDfVT34yy7tSCbgl2ulmtIqJFP50IHI4BqGbyyUqShIpkGogF9Oe8RV6trAzhwkgv1Sh5vfQhSjH9S_dk\" alt=\"MrAarif Store app screenshot 5\"><img loading=\"lazy\" src=\"https://blogger.googleusercontent.com/img/a/AVvXsEitw0T72SSmohP8ep5GBRa6C3lZDm3D_d-_qL5-zyrDl7SnsxX-plpgTgR90kGpKi3lumXoWFIrC523KTjUDWP5f-NNOHeKwRgfdMh4qB2CVvLf8bIjtTKVanO9AIuHx2BKP9xJv7xcsdzHBh1MAO9YS4_4X5F6yqVQdCIiMgIKI0PtCQ-iuEW21sjtTRY\" alt=\"MrAarif Store app screenshot 6\"></div>\n<a class=\"storeapp-dl\" href=\"https://archive.org/download/mraarif-store-7-9-1/app-release_0_g0vy.apk\" download>\u2b07 Download MrAarif Store App</a>\n</div></section>";
 /* ============ DEMO DATA (everything can be changed from the admin panel) ============ */
 var CATS=[
  {name:"AI Tutorial",c1:"#3d3d3d",c2:"#111111",word:"AI TUTORIAL"},
@@ -1825,6 +1839,7 @@ function homeHTML(){
  '<div class="wrap homecats">'+
  '<div class="homesearch" role="search">'+searchBoxHTML("homeQ",state.homeQ,"home")+"</div>"+
  '<div class="chips" role="group" aria-label="Category filter">'+catChipsHTML(true)+"</div></div></div>"+
+ STORE_APP_SECTION+
  sec;
 }
 function filtered(){
