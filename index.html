@@ -207,7 +207,8 @@ section.block{padding:clamp(24px,4.5vw,38px) 0 6px;position:relative}
 /* ---------- thumbnail cover (always 16:9, never blank) ---------- */
 .cov{position:relative;width:100%;aspect-ratio:16/9;background:#111;overflow:hidden;flex:none}
 .cov>svg{position:absolute;inset:0;width:100%;height:100%;display:block;transition:transform .22s ease-out}
-.cov>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform .22s ease-out}
+.cov>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .18s ease,transform .22s ease-out}
+.cov>img.thumbready{opacity:1}
 @media(hover:hover) and (pointer:fine){.card:hover .cov>img,.card:hover .cov>svg{transform:scale(1.06)}}
 .cov[data-open]{cursor:pointer}
 .badge{position:absolute;top:10px;right:10px;font-size:11px;font-weight:900;letter-spacing:.06em;padding:6px 11px;border-radius:999px;text-transform:uppercase;z-index:3;box-shadow:0 6px 16px rgba(0,0,0,.35);white-space:nowrap}
@@ -1676,12 +1677,22 @@ function coverSVG(p,meet){
   '<text x="28" y="'+baseY+'" font-family="Poppins,Inter,sans-serif" font-size="'+fs+'" font-weight="900" font-style="italic" letter-spacing=".3" stroke="#000000" stroke-width="7" stroke-linejoin="round" paint-order="stroke" style="text-shadow:0 5px 18px rgba(0,0,0,.65)">'+tspans+"</text>"+
   "</svg>";
 }
+var loadedThumbs={};
 function cover(p,play,opt){
  var badge=p.type==="free"?'<span class="badge free">Free</span>'
   :isCouponUnlocked(p)?'<span class="badge free">🔓 Unlocked</span>'
   :'<span class="badge prem">🔒 Premium</span>';
- var img=p.cover?'<img src="'+esc(p.cover)+'" alt="'+esc(p.title)+' — thumbnail" loading="lazy" decoding="async"'+(opt==="meet"?' style="object-fit:contain;background:#000"':"")+' onerror="this.remove()">':"";
- return '<div class="cov"'+(opt==="noopen"?"":' data-open="'+p.id+'"')+' role="img" aria-label="'+esc(p.title)+' thumbnail">'+coverSVG(p,opt==="meet")+img+badge+"</div>";
+ /* Set kiya hua thumbnail ho to peeche default SVG wala thumbnail
+    bilkul nahi dikhega — sirf plain dark jagah, phir wahi set
+    thumbnail load hokar aayega. Default SVG sirf tab jab koi
+    thumbnail set hi nahi hai. Ek baar load ho chuka thumbnail
+    dobara render par lazy load nahi hoga, turant dikhega. */
+ if(p.cover){
+  var done=loadedThumbs[p.cover];
+  var img='<img src="'+esc(p.cover)+'" alt="'+esc(p.title)+' — thumbnail" '+(done?'loading="eager" class="thumbready"':'loading="lazy"')+' decoding="async"'+(opt==="meet"?' style="object-fit:contain;background:#000"':"")+' onload="loadedThumbs[this.getAttribute(\'src\')]=1;this.classList.add(\'thumbready\')" onerror="this.remove()">';
+  return '<div class="cov"'+(opt==="noopen"?"":' data-open="'+p.id+'"')+' role="img" aria-label="'+esc(p.title)+' thumbnail">'+img+badge+"</div>";
+ }
+ return '<div class="cov"'+(opt==="noopen"?"":' data-open="'+p.id+'"')+' role="img" aria-label="'+esc(p.title)+' thumbnail">'+coverSVG(p,opt==="meet")+badge+"</div>";
 }
 
 var APPS_DEFAULTS=[
