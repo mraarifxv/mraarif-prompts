@@ -2232,7 +2232,7 @@ function detailHTML(p){
      :sbToken()?"You are logged in, but premium is not unlocked yet. Use a coupon code to unlock only this prompt, or subscribe once to unlock all premium skill files forever."
      :(p.video?"Watch the reference video below for free. ":"")+"To unlock the complete master skill file and reference images, use a coupon code for this prompt or subscribe for lifetime access to all premium prompts.";
   body='<div class="panel"><h2>🔒 Premium <span>Skill File</span></h2><p class="hint" style="margin:0 0 14px">'+esc(p.desc)+'</p>'+
-   '<div class="lockwrap"><div class="promptbox">'+esc(p.desc||"")+"\n\n\n\n</div>'+
+   '<div class="lockwrap"><div class="promptbox">'+esc(p.desc||"")+'</div>'+
    '<div class="lockcard"><div class="lockinner"><div class="lk">🔒</div><h3>Premium Skill File Locked</h3>'+
    '<p style="margin-bottom:0">Prompt, skill file and reference images unlock after coupon or subscription.'+(p.video?" The reference video below is free to watch.":"")+'</p>'+
    '</div></div></div>'+
