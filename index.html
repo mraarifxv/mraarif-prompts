@@ -715,7 +715,7 @@ var SKILL_CAT={
 };
 function skillWrap(title,cat,type,desc,body){
  body=String(body||"").trim();
- if(body.indexOf("=== SKILL FILE")===0)return body;
+ return body;
  var c=SKILL_CAT[cat]||SKILL_CAT["3D Animation"];
  var quotes=[],m,re=/'([^'\n]{4,120})'|"([^"\n]{4,120})"/g;
  while((m=re.exec(body))&&quotes.length<8){var q=(m[1]||m[2]||"").trim();if(q&&/[a-zA-Z\u0900-\u097F]/.test(q))quotes.push(q)}
@@ -723,7 +723,7 @@ function skillWrap(title,cat,type,desc,body){
  var prem=type==="premium";
  var out="=== SKILL FILE: "+title+" ===\n"+
  (prem?"[PREMIUM MASTER SKILL — the complete system, with series plan and 7-day calendar]\n":"[FREE SKILL FILE — copy it and make the video directly]\n")+
- "\n1. ROLE / GOAL\nYou are a viral short-video director. You have to make this video: "+title+".\nAudience: "+c.aud+".\nViral hook: "+desc+" Show the most interesting frame in the first 3 seconds — no intro, logo or 'hello' at all, otherwise people will scroll away.\n"+
+ "\n\nYou are a viral short-video director. You have to make this video: "+title+".\nAudience: "+c.aud+".\nViral hook: "+desc+" Show the most interesting frame in the first 3 seconds — no intro, logo or 'hello' at all, otherwise people will scroll away.\n"+
  "\n2. FORMAT\nVertical 9:16, duration "+c.dur+", 1080x1920 export, 30fps feel. Change the shot or angle every 3-5 seconds. Keep the final frame such that the video loops and plays again.\n"+
  "\n3. CHARACTER BIBLE (keep exactly the same in every scene)\n"+c.chars+"\nLock the names, ages and clothes given in the scene breakdown — change one word and the character will change. If you have a character sheet/reference image, give the same one in every scene.\n"+
  "\n4. SCENE / STEP BREAKDOWN (second by second — this is the real story)\n"+body+"\n"+
@@ -2232,7 +2232,7 @@ function detailHTML(p){
      :sbToken()?"You are logged in, but premium is not unlocked yet. Use a coupon code to unlock only this prompt, or subscribe once to unlock all premium skill files forever."
      :(p.video?"Watch the reference video below for free. ":"")+"To unlock the complete master skill file and reference images, use a coupon code for this prompt or subscribe for lifetime access to all premium prompts.";
   body='<div class="panel"><h2>🔒 Premium <span>Skill File</span></h2><p class="hint" style="margin:0 0 14px">'+esc(p.desc)+'</p>'+
-   '<div class="lockwrap"><div class="promptbox blurbox" aria-hidden="true">'+esc("=== SKILL FILE: "+p.title+" ===\n1. ROLE / GOAL\nPremium master skill — character bible, second-by-second scene breakdown, exact dialogue, negative prompt, series plan and 7-day posting calendar.\n2. SCENE BREAKDOWN\nLocked premium content — unlock to read the full skill file.")+"…</div>"+
+   '<div class="lockwrap"><div class="promptbox">'+esc(p.desc||"")+"\n\n\n\n</div>'+
    '<div class="lockcard"><div class="lockinner"><div class="lk">🔒</div><h3>Premium Skill File Locked</h3>'+
    '<p style="margin-bottom:0">Prompt, skill file and reference images unlock after coupon or subscription.'+(p.video?" The reference video below is free to watch.":"")+'</p>'+
    '</div></div></div>'+
